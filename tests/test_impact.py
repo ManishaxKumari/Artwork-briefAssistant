@@ -103,7 +103,7 @@ class TestEnforceExistence:
 
 class TestEnforceSources:
     def test_row_with_no_source_and_no_change_id_is_dropped(self):
-        """CLAUDE.md: no source, no row."""
+        """RULES.md: no source, no row."""
         result = ImpactResult(rows=[row(source="", change_id="")], unchanged=[])
         out = enforce_sources(result, ChangeList(changes=[]))
         assert out.rows == []

@@ -196,7 +196,7 @@ class TestRows:
         assert not row.needs_confirmation  # pending is not a question
 
     def test_every_row_has_a_source(self, state):
-        """CLAUDE.md: no source, no row. Metric E2."""
+        """RULES.md: no source, no row. Metric E2."""
         for row in state.rows:
             assert row.source.strip(), f"{row.id} has no source"
             assert (

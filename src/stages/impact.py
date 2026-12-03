@@ -11,7 +11,7 @@ rules are too important to leave to a prompt:
   * `enforce_existence` drops any implied row pointing at an element that is
     not in the inventory (guide: "Invented implied rows - require the element
     in the inventory; drop rows without it")
-  * `enforce_sources` drops any row with no source at all (CLAUDE.md: "No
+  * `enforce_sources` drops any row with no source at all (RULES.md: "No
     source, no row")
 """
 

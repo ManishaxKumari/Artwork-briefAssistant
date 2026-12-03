@@ -18,7 +18,7 @@ Everything goes through `forced_tool_call`:
   * one seam for tests: the whole suite monkeypatches this function, which is
     why `pytest` passes with no API key and no network
 
-CLAUDE.md: no other module may import a provider SDK directly.
+RULES.md: no other module may import a provider SDK directly.
 """
 
 from __future__ import annotations

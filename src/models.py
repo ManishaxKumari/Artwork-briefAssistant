@@ -1,6 +1,6 @@
 """Pydantic schemas shared by every pipeline stage.
 
-These are the contract between stages (see CLAUDE.md: no untyped dicts between
+These are the contract between stages (see RULES.md: no untyped dicts between
 stages). The four core models - Change, Element, BriefRow, Question - come
 straight from the build guide section B3; the rest are the containers the
 forced tool calls and the UI need.

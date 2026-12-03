@@ -8,7 +8,7 @@ emphasised in the ingredients list.
 There is NO model call: every check is arithmetic or text matching on the
 artwork's live text layer, so it is free, deterministic and runs with no API
 key. A check only ever REPORTS a mismatch with the numbers that prove it. It
-never suggests a replacement value (CLAUDE.md: never invent values) - a
+never suggests a replacement value (RULES.md: never invent values) - a
 finding becomes an open item for the product team.
 
 The checks run on whatever artwork they are given, so the same code checks the

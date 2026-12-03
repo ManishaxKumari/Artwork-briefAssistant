@@ -1,6 +1,6 @@
 """Configuration, read from the environment only.
 
-CLAUDE.md rule: "Read the API key from the environment only; never print or
+RULES.md rule: "Read the API key from the environment only; never print or
 commit secrets." Nothing in this project takes a key as a function argument,
 and `Settings.describe()` deliberately reports only whether a key is present.
 """
