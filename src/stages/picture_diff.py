@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Picture comparison - which areas OUTSIDE the text changed between two artworks.
 
 Text matching cannot see pictures: the honey drop, the fish mascot, the

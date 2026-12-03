@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Pack checks - formatting and command line.
 
 The checks themselves are the pure stage `src.stages.pack_checks`. This module

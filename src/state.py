@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """The session state object that the Q&A loop and the UI both work on.
 
 One mutable object holding everything the run has produced so far: the email,

@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 5 - conflict detection and follow-up questions.
 
 Four kinds of trouble, from the guide's A4 table:

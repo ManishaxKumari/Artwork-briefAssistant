@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Orchestration: run stages 0 to 4 and hand back a SessionState.
 
 The UI and the CLI both call `analyse`. Stages 5 (Q&A) and 7 (review) are

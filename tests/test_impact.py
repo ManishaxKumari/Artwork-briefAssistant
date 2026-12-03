@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """The enforcement passes - the rules that are too important to leave to a prompt."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 1 - ingest the artwork and the email.
 
 Turns any artwork file (PDF, PNG, JPG) into a list of `Page` objects carrying
@@ -255,7 +256,7 @@ def load_artwork(path: str | Path) -> Artwork:
         # family of exceptions from several different points - opening,
         # counting pages, rendering - and some of their messages ("code=7:
         # image width must be > 0") mean nothing outside the library. None of
-        # them should ever reach the person who uploaded a file.
+        # them should ever reach the user who uploaded a file.
         try:
             artwork = Artwork(path=str(path), file_kind=kind, pages=loader(path))
         except (UnreadableArtwork, BlankArtwork, UnsupportedArtwork):

@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 7 - build the brief and export it for the design agency.
 
 Three parts, as the problem statement requires:

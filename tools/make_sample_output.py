@@ -1,3 +1,4 @@
+# Fixture helpers keep repeatable setup and generated samples in one place.
 """Produce the sample output brief without calling the API.
 
 Runs the real pipeline against `samples/example_artwork.pdf` and

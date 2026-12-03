@@ -1,3 +1,4 @@
+# Fixture helpers keep repeatable setup and generated samples in one place.
 """Generate edge-case Berry Crunch samples: one problem each.
 
 Each revision starts from the GOOD agency revision and changes ONE thing, so

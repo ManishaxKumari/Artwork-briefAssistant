@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Stage 8 - check the agency's revised artwork against the finished brief.
 
 The agency sends back a revised artwork file. This stage answers, for every

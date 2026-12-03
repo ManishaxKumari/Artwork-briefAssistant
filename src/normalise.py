@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Text normalisation and grounding checks.
 
 Why this file exists: the Berry Crunch email mixes straight and curly quotes,

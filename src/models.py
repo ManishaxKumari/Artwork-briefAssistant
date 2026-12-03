@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Pydantic schemas shared by every pipeline stage.
 
 These are the contract between stages (see RULES.md: no untyped dicts between

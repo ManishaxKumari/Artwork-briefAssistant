@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Configuration, read from the environment only.
 
 RULES.md rule: "Read the API key from the environment only; never print or

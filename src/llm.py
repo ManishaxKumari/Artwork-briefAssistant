@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """The single place this project talks to a model API.
 
 Two providers, one entry point:

@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Pack checks - arithmetic and consistency checks on the printed text.
 
 No model call in this stage, so no fake_llm: small artworks are built by hand

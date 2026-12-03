@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Stage 8 - checking the agency's revised artwork against the brief.
 
 No model call anywhere in this stage, so these tests need no fake_llm: they

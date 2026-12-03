@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Check the agency's revised artwork against a finished brief - formatting and CLI.
 
 The checking itself is the pure stage `src.stages.verify_revision`. This

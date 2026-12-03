@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Guide E3 - the extra cases that show the assistant is not fitted to one email.
 
   * a different email (flavour + allergen) finds different dependencies

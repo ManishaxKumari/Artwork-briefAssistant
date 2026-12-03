@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 2 - turn the product-team email into atomic Change objects.
 
 The email is written like real life: one sentence can carry several changes.

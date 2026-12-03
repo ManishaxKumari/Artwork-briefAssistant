@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """The revision check's formatting and command line (src/revision.py).
 
 The verdict rules themselves are tested in test_verify_revision.py; this file

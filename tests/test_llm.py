@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """The one API seam: schema preparation, tool extraction, retries, caching.
 
 Everything in the project depends on this module, and a mistake here would be

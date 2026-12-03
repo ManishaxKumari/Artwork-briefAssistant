@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Stage 4 behaviour: what gets asked, what gets merged, what gets dropped."""
 
 from __future__ import annotations

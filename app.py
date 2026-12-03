@@ -1,3 +1,4 @@
+# UI behavior stays separate from the pipeline implementation.
 """Phase 8 - the review UI.
 
 Run with:  streamlit run app.py

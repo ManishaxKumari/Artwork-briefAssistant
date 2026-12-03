@@ -1,3 +1,4 @@
+# Fixture helpers keep repeatable setup and generated samples in one place.
 """Generate the adversarial test kit: files that should NOT produce a brief.
 
 Everything a judge reaches for when a demo looks too smooth - a corrupt file,

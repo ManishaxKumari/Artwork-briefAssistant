@@ -1,3 +1,4 @@
+# Fixture helpers keep repeatable setup and generated samples in one place.
 """Generate flat-image versions of the Berry Crunch packs: no text layer at all.
 
 A JPG or PNG of a pack has pixels but no selectable text, so nothing can be

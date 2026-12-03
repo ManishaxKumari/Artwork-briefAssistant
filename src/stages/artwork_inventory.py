@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 3 - read the artwork and inventory every element on the pack.
 
 Two passes, as the guide specifies:

@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Phase 6 tests: answers update rows, and a contradicting answer is flagged."""
 
 from __future__ import annotations

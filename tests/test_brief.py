@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Phase 7 tests: the six columns, the wording rules, and every export format."""
 
 from __future__ import annotations

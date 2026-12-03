@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Unit tests for the quote normaliser (guide E4: straight vs curly, '&', spaces)."""
 
 from __future__ import annotations

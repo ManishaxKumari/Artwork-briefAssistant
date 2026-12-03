@@ -1,3 +1,4 @@
+# Fixture helpers keep repeatable setup and generated samples in one place.
 """Generate a stand-in Berry Crunch pack artwork PDF.
 
 The real client artwork was not supplied with the problem statement, and it may

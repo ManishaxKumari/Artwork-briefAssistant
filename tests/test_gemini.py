@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """The Gemini backend: request translation, parsing, and error classification.
 
 A live Gemini call cannot be tested here, so everything that can be checked

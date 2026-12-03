@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Phase 1 tests: a PDF with live text, and a flat JPG with none."""
 
 from __future__ import annotations

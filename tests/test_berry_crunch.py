@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """The golden test: the Berry Crunch email against the Berry Crunch artwork.
 
 This runs the real pipeline - every enforcement pass, the grounding check, the

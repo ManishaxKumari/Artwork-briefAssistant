@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 4 - impact analysis: direct rows, implied rows, and the protect list.
 
 This is where the assistant earns its keep. It maps each requested change onto

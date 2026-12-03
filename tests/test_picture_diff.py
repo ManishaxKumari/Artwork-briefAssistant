@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Picture comparison - areas outside the text whose pixels changed.
 
 Uses small PDFs drawn with reportlab and read back through ingest, so the

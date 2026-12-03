@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """UI tests, driven through Streamlit's AppTest harness.
 
 The review UI had no tests at all, which is how a silently-dead button

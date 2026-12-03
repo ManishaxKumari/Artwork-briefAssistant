@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Pack checks - arithmetic and consistency checks on the printed text.
 
 These check that what is printed on the pack agrees with itself: a barcode

@@ -1,3 +1,4 @@
+# Module behavior is kept explicit and local to this implementation.
 """Phase 6 - the question and answer loop.
 
 A user answer is not a free pass to overwrite the brief. `apply_answer`:

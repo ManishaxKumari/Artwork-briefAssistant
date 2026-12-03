@@ -1,3 +1,4 @@
+# Fixture helpers keep repeatable setup and generated samples in one place.
 """Generate a second Berry Crunch artwork: a two-page portrait bag.
 
 The first stand-in (tools/make_example_artwork.py) is one landscape sheet with

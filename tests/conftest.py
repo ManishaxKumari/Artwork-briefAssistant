@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Shared fixtures.
 
 The important one is `fake_llm`. Every stage reaches the API through

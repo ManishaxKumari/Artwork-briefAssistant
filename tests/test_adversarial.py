@@ -1,3 +1,4 @@
+# Tests document the expected behavior without changing the implementation.
 """Bad, false and hostile input.
 
 A demo only ever shows the happy path. These are the files and emails a judge
