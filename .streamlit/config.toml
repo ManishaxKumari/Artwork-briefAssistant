@@ -1,0 +1,51 @@
+# Theme: "studio sheet"
+#
+# A near-black sheet, oversized grotesk type, hairline rules, and two loud
+# colours that carry meaning rather than decorate:
+#
+#   lime    done, signed off, the main action
+#   violet  found on the pack - a change the email never mentioned (the point
+#           of the tool), and anything that needs attention
+#   white   asked for in the email (an outline: it is what you already knew)
+#   dashed  still open - not filled in yet
+#
+# Every colour is always paired with a word, so nothing relies on colour
+# alone. Locked to dark: the design is built for it. Delete this file for
+# stock Streamlit.
+
+[theme]
+base = "dark"
+primaryColor = "#D4FF3A"                 # lime: buttons, focus, links
+backgroundColor = "#0E0E0E"              # the sheet
+secondaryBackgroundColor = "#161615"     # cards and inputs, a step lighter
+textColor = "#F2F2EC"                    # off-white, never pure white
+borderColor = "#2A2A27"                  # hairline rules
+linkColor = "#D4FF3A"
+
+violetColor = "#8C70FF"
+greenColor = "#D4FF3A"
+yellowColor = "#F0E100"
+
+font = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+headingFont = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+headingFontWeights = [500, 500, 500, 500, 500, 500]
+baseRadius = "12px"                      # soft cards, like the references
+buttonRadius = "8px"
+
+codeBackgroundColor = "#1C1C1A"
+codeTextColor = "#E6E6DF"
+
+dataframeHeaderBackgroundColor = "#161615"
+dataframeHeaderTextColor = "#A8A8A2"
+dataframeBorderColor = "#2A2A27"
+
+[theme.sidebar]
+backgroundColor = "#121211"
+secondaryBackgroundColor = "#1C1C1A"
+textColor = "#F2F2EC"
+borderColor = "#2A2A27"
+primaryColor = "#D4FF3A"
+linkColor = "#D4FF3A"
+codeBackgroundColor = "#1C1C1A"
+codeTextColor = "#E6E6DF"

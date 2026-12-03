@@ -1,0 +1,47 @@
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+
+# --- virtualenvs ---
+.venv/
+venv/
+env/
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- diagnostic output ---
+# `python -m src.config > check.txt` is for reading, not for keeping.
+check.txt
+
+# --- generated artefacts ---
+outputs/*
+!outputs/.gitkeep
+.cache/
+*.log
+
+# --- local artwork (may be confidential client material) ---
+samples/artwork.*
+samples/*.pdf
+samples/*.png
+samples/*.jpg
+samples/*.jpeg
+# Generated stand-ins (tools/make_*.py) are not client material: keep them.
+!samples/example_*.pdf
+!samples/example_*.png
+!samples/example_*.jpg
+# The adversarial kit is committed whatever the file names are.
+!samples/adversarial/
+!samples/adversarial/*
+
+# --- editors / os ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

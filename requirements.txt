@@ -1,0 +1,18 @@
+# --- model providers: install at least one ---
+# anthropic is paid; google-genai has a free tier. Both are listed so the
+# provider switch in .env works either way.
+anthropic>=0.40.0
+# 3.6+ required: the Interactions API used by src/llm.py arrived in 3.x.
+google-genai>=3.6.0
+pymupdf>=1.24.0
+pillow>=10.2.0
+# Picture comparison in the revision check (pandas already pulls it in).
+numpy>=1.26.0
+pydantic>=2.6.0
+# 1.50+: `width=` replaced `use_container_width`, which is past its removal date.
+streamlit>=1.50.0
+pandas>=2.2.0
+python-dotenv>=1.0.0
+reportlab>=4.1.0
+python-docx>=1.1.0
+pytest>=8.0.0
