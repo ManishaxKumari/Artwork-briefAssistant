@@ -19,7 +19,7 @@ from src.ingest import load_artwork
 from src.models import PackCheckReport
 from src.stages.pack_checks import CHECK_LABELS, run_pack_checks
 
-
+#No API key needed. Exit code 1 when anything does not add up, 0 otherwise.
 def format_pack_checks(report: PackCheckReport) -> str:
     """The pack checks as plain text: what ran, then each finding."""
     lines = [f"PACK CHECKS ({len(report.findings)} finding(s))"]
