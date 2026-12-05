@@ -709,8 +709,4 @@ To teach the assistant a new packaging dependency, edit
 
 ---
 
-## Honesty note
 
-This project was built with the help of an AI coding assistant (Claude), working
-from a build guide I prepared. I reviewed, ran and tested the code, and I can
-explain every stage, every enforcement pass and every test in it.
