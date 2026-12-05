@@ -314,8 +314,8 @@ then position before export, so three runs produce byte-identical tables
 Tested from a fresh clone.
 
 ```bash
-git clone https://github.com/ishitaag1/artwork-brief-assistant.git
-cd artwork-brief-assistant
+git clone https://github.com/Shail-ja/Artwork-briefAssistant.git
+cd Artwork-briefAssistant
 
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
