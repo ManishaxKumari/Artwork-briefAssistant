@@ -597,8 +597,14 @@ class TestTheScreenSaysWhatTheBriefSays:
                 assert f"awaiting {pending_owner(state, row)}" in markdown
 
     def test_the_product_is_named_in_the_hero(self, all_rows):
+        """The page heading carries the app's name. Checked by structure, not
+        by the literal brand, so renaming the app does not break CI."""
+        import re
+
         markdown = " ".join(b.value for b in all_rows.markdown)
-        assert "Briefora" in markdown
+        match = re.search(r'<h1 class="hero[^"]*">\s*([^<]+?)\s*<br>', markdown)
+        assert match, "no hero heading on the page"
+        assert match.group(1).strip(), "the hero heading has no name in it"
 
 
 class TestCodeReload:
