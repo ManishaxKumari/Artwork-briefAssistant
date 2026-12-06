@@ -254,23 +254,6 @@ of `samples/email.txt`.
 > what's missing in plain words.
 
 ---
-
-## 2-minute demo script
-
-| Time | Do this | Say this |
-|---|---|---|
-| 0:00 | Drop in `example_artwork.pdf`, paste the email | "A product team sent this email. Here's the pack it's about." |
-| 0:15 | Press **Create the brief** | "It reads both: the email in plain English, and the artwork as an image plus its real text." |
-| 0:30 | Show **01 What the email asks for** | "Every change is tied to the exact sentence that asked for it." |
-| 0:45 | Go to **03**, show an *email* row, then a *found on the pack* row | "The email asked for 6 things. It found 10 more the email never mentioned: the ounces, the servings, the honey claim…" |
-| 1:00 | Click **Show on artwork** | "And it shows the designer exactly where each one is." |
-| 1:10 | Point at the barcode row | "It was told the barcode is coming next week, so it says *leave it empty*. It doesn't invent a barcode, and it doesn't ask us for one." |
-| 1:20 | Answer a question in **02** | "Where it can't know a value, it asks instead of guessing. My answer becomes the row's source." |
-| 1:35 | **Sign off** a row, **drop** another, then **Finalise and export** | "Nothing reaches the agency without a human decision on every row." |
-| 1:50 | Upload `example_artwork_v2_mistakes.pdf` under **Check what the agency sent back** | "And when the agency's proof comes back, it catches the three mistakes they made." |
-
----
-
 ## What you get: a sample brief row
 
 ```
@@ -306,17 +289,6 @@ We'd rather tell you what Briefora doesn't do than have you discover it:
 
 ---
 
-## Submission checklist
-
-| Required | Where to find it |
-|---|---|
-| Short explanation of the problem and approach | [The problem](#the-problem-in-one-story) · [What makes it different](#-what-makes-briefora-different) |
-| Simple architecture / flow diagram | [How it works](#how-it-works) |
-| AI models and tech stack, and why | [AI models and tech stack](#ai-models-and-tech-stack-and-why-we-chose-them) |
-| Demo recording (< 2 min) | Link at the top · script in [2-minute demo](#2-minute-demo-script) |
-| Code repository | This repo |
-
----
 
 ## Project layout (for the curious)
 
