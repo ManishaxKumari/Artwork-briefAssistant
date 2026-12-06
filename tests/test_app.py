@@ -219,8 +219,8 @@ class TestShowOnArtwork:
         assert not app.exception
         assert app.toast, "no feedback for an element with no coordinates"
         message = " ".join(t.value for t in app.toast)
-        assert no_box.id in message
-        assert "coordinates" in message or "flat image" in message
+        assert no_box.element.lower() in message
+        assert "exact spot" in message and "Look here" in message
 
 
 class TestToastQueue:
@@ -249,33 +249,36 @@ class TestSidebar:
         assert "The job" in markdown
         assert "the pack + the email" in markdown
 
-    def test_both_input_steps_are_numbered_and_labelled(self, app):
+    def test_all_input_steps_are_numbered_and_labelled(self, app):
         markdown = " ".join(block.value for block in app.markdown)
-        assert "The pack" in markdown
+        assert "The pack artwork" in markdown
         assert "The email" in markdown
+        assert "Product spec sheet" in markdown
         assert 'class="step-no"' in markdown
 
-    def test_the_request_step_reports_the_loaded_email(self, app):
-        """The sample email is on by default, so the mark should count it."""
-        markdown = " ".join(block.value for block in app.markdown)
-        assert "words" in markdown
-        assert "sample Berry Crunch email" in " ".join(c.value for c in app.caption)
+    def test_the_email_box_starts_empty_with_no_sample(self, app):
+        """No sample email is pre-filled: the user pastes their own."""
+        box = app.text_area(key="email_text_input")
+        assert box.value in ("", None)
+        assert "Paste the email" in (box.placeholder or "")
+        assert not [c for c in app.checkbox if c.key == "use_sample_email"]
 
     def test_a_missing_artwork_is_marked_rather_than_left_blank(self, app):
         """Nothing is uploaded in a test run, so step 1 must say so."""
         markdown = " ".join(block.value for block in app.markdown)
-        assert "none yet" in markdown
+        assert "PDF or image" in markdown
 
-    def test_analyse_sits_in_the_sidebar_with_the_settings_collapsed(self, app):
-        """Once there is a brief, the job bag has moved to the sidebar and the
+    def test_no_technical_settings_in_the_panel(self, app):
+        labels = [e.label for e in app.expander]
+        assert "Brief settings" not in labels
+        assert not [n for n in app.number_input if n.key == "change_count"]
+
+    def test_create_sits_in_the_sidebar_once_there_is_a_brief(self, app):
+        """Once there is a brief, the inputs have moved to the sidebar and the
         action is labelled for re-running rather than starting."""
         labels = [button.label for button in app.sidebar.button]
-        assert "Analyse again" in labels
+        assert "Create the brief again" in labels
         assert "Start over" in labels
-        # The settings live behind expanders, not loose in the panel.
-        assert "Changes stated in the task brief" not in " ".join(
-            block.value for block in app.markdown
-        )
 
 
 class TestRevisionCheck:

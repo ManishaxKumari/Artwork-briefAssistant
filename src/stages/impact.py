@@ -30,6 +30,7 @@ from src.models import (
     ProtectedElement,
 )
 from src.normalise import grams_to_oz, normalise, parse_weight_grams, strip_for_display
+from src.spec_sheet import spec_block
 
 _KNOWLEDGE_PATH = Path(__file__).resolve().parent.parent / "knowledge" / "dependencies.md"
 
@@ -155,12 +156,15 @@ def _format_inventory(inventory: Inventory) -> str:
 # --------------------------------------------------------------------------
 
 
-def analyse(changes: ChangeList, inventory: Inventory) -> ImpactResult:
+def analyse(
+    changes: ChangeList, inventory: Inventory, spec_text: str | None = None
+) -> ImpactResult:
     """Stage 3: changes + inventory -> rows, protect list, candidate questions."""
     system = SYSTEM_TEMPLATE.format(knowledge=load_knowledge())
     content = (
         f"<requested_changes>\n{_format_changes(changes)}\n</requested_changes>\n\n"
         f"<artwork_inventory>\n{_format_inventory(inventory)}\n</artwork_inventory>"
+        + spec_block(spec_text)
     )
 
     result = forced_tool_call(

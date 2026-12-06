@@ -49,3 +49,7 @@ primaryColor = "#D4FF3A"
 linkColor = "#D4FF3A"
 codeBackgroundColor = "#1C1C1A"
 codeTextColor = "#E6E6DF"
+
+# Hide the developer toolbar (Deploy button, rerun menu) from end users.
+[client]
+toolbarMode = "minimal"

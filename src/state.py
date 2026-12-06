@@ -31,6 +31,8 @@ class SessionState(BaseModel):
     email_text: str = ""
     artwork_path: str = ""
     artwork: Artwork | None = None
+    spec_text: str = ""
+    spec_name: str = ""
 
     changes: ChangeList = Field(default_factory=lambda: ChangeList(changes=[]))
     inventory: Inventory = Field(default_factory=lambda: Inventory(elements=[]))

@@ -29,16 +29,13 @@ import streamlit as st
 
 from src.brief import (
     COLUMNS,
-    EVIDENCE_COLUMNS,
     NEEDS_VISUAL_VERIFICATION,
     build_brief,
     evidence_line,
     evidence_to_dataframe,
     export_all,
     open_item_label,
-    open_items_to_dataframe,
     pending_owner,
-    protect_to_dataframe,
     rows_to_records,
 )
 from src.config import (
@@ -46,7 +43,6 @@ from src.config import (
     SETTINGS,
     MissingAPIKey,
     has_api_key,
-    sdk_install_hint,
     sdk_is_installed,
 )
 from src.ingest import (
@@ -56,7 +52,6 @@ from src.ingest import (
     load_artwork_bytes,
 )
 from src.llm import LLMError
-from src.models import ImpactResult
 from src.pipeline import (
     EmptyRequest,
     NoChangesRequested,
@@ -64,15 +59,13 @@ from src.pipeline import (
     analyse,
 )
 from src.revision import VERDICT_LABELS, summary_line
+from src.spec_sheet import SPEC_EXTENSIONS, UnreadableSpecSheet, load_spec_sheet_bytes
 from src.revision import to_dataframe as to_revision_dataframe
-from src.stages.impact import coverage_report
 from src.stages.pack_checks import CHECK_LABELS
 from src.stages.qa import apply_answer, defer_question, skip_question
 from src.stages.verify_revision import check_revision, compare_rounds
 
-st.set_page_config(page_title="PackPilot AI - Artwork Revision Brief", layout="wide")
-
-SAMPLE_EMAIL_PATH = SETTINGS.repo_root / "samples" / "email.txt"
+st.set_page_config(page_title="Briefora -From Change Requests to Clarity.", layout="wide")
 
 
 # --------------------------------------------------------------------------
@@ -133,6 +126,7 @@ def init_state() -> None:
     st.session_state.setdefault("artwork_page", 1)
     st.session_state.setdefault("state", None)
     st.session_state.setdefault("error", None)
+    st.session_state.setdefault("error_detail", None)
     st.session_state.setdefault("finalised", None)
     st.session_state.setdefault("approved_reflow", False)
     st.session_state.setdefault("selected_row", None)
@@ -154,7 +148,10 @@ REVISION_KEYS = (
 
 
 def reset() -> None:
-    for key in ("state", "error", "finalised", "selected_row", "continue_with_open", *REVISION_KEYS):
+    for key in (
+        "state", "error", "error_detail", "finalised", "selected_row",
+        "continue_with_open", *REVISION_KEYS,
+    ):
         st.session_state[key] = None if key != "continue_with_open" else False
     st.session_state["artwork_page"] = 1
     st.session_state["deck_index"] = 0
@@ -206,7 +203,7 @@ def _docket_head() -> None:
     st.markdown(
         '<div class="docket-head">'
         '<span class="docket-title">The job</span>'
-        '<span class="docket-sub">the pack + the email</span>'
+        '<span class="docket-sub">the pack + the email + spec</span>'
         "</div>",
         unsafe_allow_html=True,
     )
@@ -226,42 +223,44 @@ def _step(number: int, label: str, mark: str = "", mark_kind: str = "quiet") -> 
     )
 
 
-def _setup_warnings() -> None:
-    """Anything that will make Analyse fail, said before it is pressed."""
+def _setup_details() -> str:
+    """The technical fix for a missing setup, for whoever installed the app."""
+    env_var, console_url = PROVIDER_KEYS[SETTINGS.provider]
     if not sdk_is_installed():
-        # A different failure from a missing key, with a different fix.
-        st.error(
-            f"**The {SETTINGS.provider} SDK is not installed**, so analysis will "
-            f"fail.\n\nInstall it and restart Streamlit:\n\n"
-            f"```\npip install -r requirements.txt\n```\n\n"
-            f"or just `{sdk_install_hint()}`. If you installed requirements "
-            f"before switching provider, the SDK was not in the list yet."
+        return (
+            f"The {SETTINGS.provider} library is not installed. In a terminal in "
+            f"the project folder run:\n\n```\npip install -r requirements.txt\n```\n\n"
+            f"then restart the app."
         )
-
-    if not has_api_key():
-        # Name the variable the ACTIVE provider actually needs - saying
-        # "ANTHROPIC_API_KEY" to someone running on Gemini sends them to the
-        # wrong console, and to a paid one at that.
-        env_var, console_url = PROVIDER_KEYS[SETTINGS.provider]
-        st.error(
-            f"**{env_var} is not set**, so analysis will fail.\n\n"
-            f"LLM_PROVIDER is currently `{SETTINGS.provider}`. Put these two lines "
-            f"in a file called `.env` in the project folder, then **restart "
-            f"Streamlit** (settings are read once at startup):\n\n"
-            f"```\nLLM_PROVIDER={SETTINGS.provider}\n{env_var}=your-key-here\n```\n\n"
-            f"Get a key at {console_url}"
-            + (
-                "  \n*(Gemini has a free tier - no card needed.)*"
-                if SETTINGS.provider == "gemini"
-                else "  \n*(No free tier. For a free run instead, set "
-                     "`LLM_PROVIDER=gemini`.)*"
-            )
-            + "\n\nRun `python -m src.config` in a terminal to check your setup."
-        )
+    return (
+        f"Add these two lines to a file called `.env` in the project folder, "
+        f"then restart the app:\n\n"
+        f"```\nLLM_PROVIDER={SETTINGS.provider}\n{env_var}=your-key-here\n```\n\n"
+        f"Get a key at {console_url}"
+    )
 
 
-def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool]:
-    """The job bag: artwork in, change request in, Analyse.
+def setup_ready() -> bool:
+    return sdk_is_installed() and has_api_key()
+
+
+SETUP_MESSAGE = (
+    "The assistant isn't connected to its AI service yet, so it can't read "
+    "the files. Ask whoever set up this app to finish the setup."
+)
+
+
+def _setup_warnings() -> None:
+    """Said before Analyse is pressed, in plain words; the fix is tucked away."""
+    if setup_ready():
+        return
+    st.warning(SETUP_MESSAGE)
+    with st.expander("Setup steps (for whoever installed the app)"):
+        st.markdown(_setup_details())
+
+
+def input_panel(analysed: bool) -> tuple[bytes | None, str, str, bool, str, str]:
+    """The three inputs - pack, email, optional spec sheet - and the button.
 
     It lives in the main column until there is a brief to show, then moves to
     the sidebar - so the first screen is about getting started, and afterwards
@@ -271,138 +270,103 @@ def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool]:
     if analysed:
         target = st.sidebar
     else:
-        # Centred at a readable measure. Done with columns rather than a CSS
-        # wrapper: Streamlit renders each element in its own container, so an
-        # unclosed <div> does not wrap the elements that follow it.
         _, target, _ = st.columns([1, 3, 1])
     with target:
         _docket_head()
         _setup_warnings()
 
         # ---- 1. the artwork -------------------------------------------------
-        # The heading is written AFTER the widget, because its status mark
-        # depends on what the widget returns. A placeholder reserves the spot
-        # so the label still reads above the thing it labels.
         artwork_head = st.empty()
-        artwork_note = st.empty()
         upload = st.file_uploader(
             "Pack artwork",
             type=["pdf", "png", "jpg", "jpeg", "webp", "tif", "tiff"],
-            help="A PDF with live text gives the strongest grounding check.",
+            help="The current pack design, as a PDF or an image.",
             label_visibility="collapsed",
             key="artwork_upload",
         )
         with artwork_head:
             if upload is not None:
-                _step(1, "The pack", upload.name, "done")
+                _step(1, "The pack artwork", "added", "done")
             else:
-                _step(1, "The pack", "none yet", "pending")
-        with artwork_note:
-            if upload is not None:
-                kind = (
-                    "PDF — text layer checked on load"
-                    if upload.name.lower().endswith(".pdf")
-                    else "flat image — no text layer to verify against"
-                )
-                st.caption(f"{kind} · {len(upload.getvalue()) / 1024:,.0f} kB")
+                _step(1, "The pack artwork", "PDF or image", "pending")
 
         # ---- 2. the change request -----------------------------------------
         request_head = st.empty()
-        request_note = st.empty()
-
-        default_email = ""
-        use_sample = False
-        if SAMPLE_EMAIL_PATH.exists():
-            use_sample = st.checkbox(
-                "Use the sample Berry Crunch email", value=True, key="use_sample_email"
-            )
-            if use_sample:
-                default_email = SAMPLE_EMAIL_PATH.read_text(encoding="utf-8-sig")
-
         email_text = st.text_area(
             "Email text",
-            value=default_email,
-            height=170 if analysed else 230,
+            height=170 if analysed else 220,
             label_visibility="collapsed",
-            placeholder="Paste the email from the product team",
+            placeholder=(
+                "Paste the email from the product team here.\n\n"
+                "For example: \"We are moving Berry Crunch from 480 g to 600 g "
+                "and replacing the honey with date syrup...\""
+            ),
             key="email_text_input",
         )
-
-        # Tucked away: a second full dropzone next to the first one is a lot of
-        # furniture for the less common path.
-        with st.expander("Upload a .txt instead"):
-            email_upload = st.file_uploader(
-                "Email file", type=["txt"], label_visibility="collapsed",
-                key="email_upload",
-            )
-        if email_upload is not None:
-            email_text = email_upload.getvalue().decode("utf-8-sig")
-
         with request_head:
             if email_text.strip():
-                _step(2, "The email", f"{len(email_text.split())} words", "done")
+                _step(2, "The email", "added", "done")
             else:
-                _step(2, "The email", "none yet", "pending")
-        with request_note:
-            if email_text.strip():
-                source = (
-                    email_upload.name
-                    if email_upload is not None
-                    else ("sample Berry Crunch email" if use_sample else "pasted text")
-                )
-                st.caption(source)
+                _step(2, "The email", "paste it below", "pending")
+
+        # ---- 3. the spec / content sheet (optional) -------------------------
+        spec_head = st.empty()
+        spec_note = st.empty()
+        spec_upload = st.file_uploader(
+            "Spec sheet",
+            type=list(SPEC_EXTENSIONS),
+            help=(
+                "Optional. The product content sheet (Excel or CSV). It helps "
+                "spot everything else that has to change."
+            ),
+            label_visibility="collapsed",
+            key="spec_upload",
+        )
+        spec_text = ""
+        spec_name = ""
+        spec_error = ""
+        if spec_upload is not None:
+            spec_name = spec_upload.name
+            try:
+                spec_text = load_spec_sheet_bytes(spec_upload.getvalue(), spec_name)
+            except UnreadableSpecSheet as exc:
+                spec_error = str(exc)
+        with spec_head:
+            if spec_text:
+                _step(3, "Product spec sheet", "added", "done")
+            elif spec_error:
+                _step(3, "Product spec sheet", "can't read it", "pending")
+            else:
+                _step(3, "Product spec sheet", "optional", "quiet")
+        with spec_note:
+            if spec_error:
+                st.error(spec_error)
 
         # ---- the action, right after the things it acts on ------------------
         st.markdown('<div class="docket-rule"></div>', unsafe_allow_html=True)
         ready = upload is not None and bool(email_text.strip())
         analyse_clicked = st.button(
-            "Analyse" if not analysed else "Analyse again",
+            "Create the brief" if not analysed else "Create the brief again",
             type="primary",
             width="stretch",
             disabled=not ready,
             help=(
                 "Read the pack and the email, work out every change, and draft the brief."
                 if ready
-                else "Add the pack and the email first."
+                else "Add the pack artwork and paste the email first."
             ),
             key="analyse_button",
         )
         st.markdown(
             '<div class="docket-note">'
             + (
-                "Takes about a minute. We read the pack and the email, then draft the brief."
+                "Takes about a minute."
                 if ready
-                else "Add the pack and the email to start."
+                else "Add the pack artwork and paste the email to start."
             )
             + "</div>",
             unsafe_allow_html=True,
         )
-
-        # ---- the spec: real settings, out of the way until wanted -----------
-        with st.expander("Brief settings"):
-            change_count = st.number_input(
-                "Changes the brief says there are",
-                min_value=0,
-                max_value=20,
-                value=0,
-                key="change_count",
-                help=(
-                    "Leave at 0 unless a brief or ticket states a number. If you "
-                    "set one, the assistant compares it with what the email "
-                    "actually contains and asks you to confirm the grouping."
-                ),
-            )
-            if change_count == 0:
-                st.caption("0 = not stated; the grouping is not queried.")
-            st.session_state["approved_reflow"] = st.checkbox(
-                "Designers may re-flow the layout after a removal",
-                value=False,
-                key="reflow_checkbox",
-                help=(
-                    "Changes removal wording from 'Remove' to "
-                    "'Remove (leave no gap; re-flow layout as needed)'."
-                ),
-            )
 
         if analysed and st.button("Start over", width="stretch", key="start_over"):
             reset()
@@ -412,8 +376,9 @@ def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool]:
         upload.getvalue() if upload is not None else None,
         upload.name if upload is not None else "",
         email_text,
-        int(change_count),
         analyse_clicked,
+        spec_text,
+        spec_name,
     )
 
 
@@ -462,31 +427,6 @@ def show_changes(state) -> None:
         st.info(f"{state.changes.grouping_note}", title="How we grouped them")
 
 
-def show_inventory(state) -> None:
-    with st.expander(f"What we read on the pack - {len(state.inventory.elements)} elements"):
-        if state.artwork and not state.artwork.has_live_text:
-            st.warning(
-                "This artwork is a flat image with no live text layer, so current "
-                "values are verified by the model's reading only, not matched against "
-                "the file's text."
-            )
-        st.dataframe(
-            [
-                {
-                    "id": e.id,
-                    "kind": e.kind,
-                    "verified": "yes" if e.grounded else "no",
-                    "current value": e.current_value,
-                    "location": e.location,
-                    "note": e.note,
-                }
-                for e in state.inventory.elements
-            ],
-            width="stretch",
-            hide_index=True,
-        )
-
-
 def show_pack_checks(report, what: str) -> None:
     """Arithmetic and consistency checks on the printed text of one artwork.
 
@@ -499,16 +439,15 @@ def show_pack_checks(report, what: str) -> None:
     )
     with st.expander(label, expanded=bool(count), icon=":material/calculate:"):
         st.caption(
-            "Arithmetic and consistency checks on the printed text - no model call. "
-            "A finding is reported with the numbers that prove it, never fixed: "
-            "it goes to the brief's open items for the product team."
+            "We checked that the numbers printed on the pack add up. Anything "
+            "that doesn't is listed here and added to the brief for the product "
+            "team to fix."
         )
         for note in report.notes:
             st.info(note)
         if report.checks_run:
-            st.caption(
-                "Checked: " + ", ".join(CHECK_LABELS.get(n, n) for n in report.checks_run)
-            )
+            checked_labels = [CHECK_LABELS.get(n) or n for n in report.checks_run]
+            st.caption("Checked: " + ", ".join(checked_labels))
         for finding in report.findings:
             st.warning(
                 f"{finding.detail}  \nPage {finding.page}.",
@@ -536,7 +475,7 @@ def show_questions(state) -> None:
     question = open_questions[0]
     with st.container(border=True):
         st.markdown(f"**{question.text}**")
-        st.caption(f"{question.id} · why it matters: {question.why_it_matters}")
+        st.caption(f"Why it matters: {question.why_it_matters}")
         if question.evidence:
             # Rendered rather than st.code: a code block does not wrap, so long
             # evidence was clipped at the right edge - and this is a quotation
@@ -639,16 +578,15 @@ def locate_on_artwork(state, row) -> None:
         )
     elif state.artwork and not state.artwork.has_live_text:
         queue_toast(
-            f"{row.id}: this artwork is a flat image with no text layer, so exact "
-            f"coordinates are not available. Location: {element.location}",
+            f"This artwork is a flat image, so we can't point to the exact spot. "
+            f"Look here: {element.location}",
             ":material/info:",
             tone="warn",
         )
     else:
         queue_toast(
-            f"{row.id} has no coordinates (it is "
-            f"{'an illustration' if element.kind == 'image' else 'not matched in the text layer'}). "
-            f"Location: {element.location}",
+            f"We can't point to the exact spot for the {row.element.lower()}. "
+            f"Look here: {element.location}",
             ":material/info:",
             tone="warn",
         )
@@ -1075,29 +1013,6 @@ def show_side_rail(state) -> None:
         else:
             st.caption("Nothing left open.")
 
-    with st.expander("Full tables and behind the scenes"):
-        if brief.do_not_change:
-            st.dataframe(
-                protect_to_dataframe(brief), width="stretch", hide_index=True,
-                alt="Every element the designer must leave unchanged, with where it is and why",
-            )
-        if brief.open_items:
-            st.dataframe(
-                open_items_to_dataframe(brief), width="stretch", hide_index=True,
-                alt="Every item still open, with its detail and who owns it",
-            )
-        report = coverage_report(
-            ImpactResult(rows=state.rows, unchanged=state.unchanged), state.inventory
-        )
-        bad_quotes = [c.id for c in state.changes.changes if not c.quote_verified]
-        st.write(
-            {
-                "email changes extracted": len(state.changes.changes),
-                "quotes not verbatim": bad_quotes or "none",
-                "rows without a source": report["rows_without_source"] or "none",
-                "rows not matched in artwork text": report["ungrounded_rows"] or "none",
-            }
-        )
 
 
 def show_finalise(state) -> None:
@@ -1167,7 +1082,7 @@ def show_finalise(state) -> None:
                 )
 
         if state.rejected_rows():
-            with st.expander(f"{len(state.rejected_rows())} dropped row(s) - audit log"):
+            with st.expander(f"Changes you dropped ({len(state.rejected_rows())})"):
                 st.dataframe(
                     [
                         {"row": r.id, "element": r.element, "current": r.current_value}
@@ -1177,12 +1092,6 @@ def show_finalise(state) -> None:
                     hide_index=True,
                 )
 
-        with st.expander("Full audit log"):
-            st.dataframe(
-                [entry.model_dump() for entry in state.audit],
-                width="stretch",
-                hide_index=True,
-            )
 
 
 # --------------------------------------------------------------------------
@@ -1334,7 +1243,7 @@ def show_revision_check(state) -> None:
         5,
         "Check what the agency sent back",
         "Drop in the revised artwork and we'll check it against this brief, line by "
-        "line. Plain matching on the file - no AI involved, no API key needed.",
+        "line.",
     )
 
     upload = st.file_uploader(
@@ -1349,8 +1258,9 @@ def show_revision_check(state) -> None:
         disabled=upload is None,
         key="check_revision",
     ):
-        run_revision_check(state, upload.getvalue(), upload.name)
-        st.rerun()
+        if upload is not None:
+            run_revision_check(state, upload.getvalue(), upload.name)
+            st.rerun()
 
     if st.session_state.get("revision_error"):
         st.error(st.session_state["revision_error"])
@@ -1375,8 +1285,8 @@ def show_revision_check(state) -> None:
     st.caption(summary_line(report))
     if not report.revised_has_live_text:
         st.warning(
-            "This file has no live text layer (a flat image), so nothing could be "
-            "matched as text. Every item needs checking by eye.",
+            "This file is a flat image, so we couldn't read its text "
+            "automatically. Please check every item by eye.",
             title="Flat image",
         )
 
@@ -1770,7 +1680,7 @@ def hero(compact: bool) -> None:
     smaller once there is a brief, so the work gets the space.
     """
     st.markdown(
-        f'<h1 class="hero{" compact" if compact else ""}">PackPilot<br>'
+        f'<h1 class="hero{" compact" if compact else ""}">Briefora<br>'
         f'<span class="outline">revision brief</span></h1>',
         unsafe_allow_html=True,
     )
@@ -1778,7 +1688,7 @@ def hero(compact: bool) -> None:
         return
     st.markdown(
         '<div class="hero-bar"></div>'
-        '<p class="hero-lede"><strong>PackPilot AI.</strong> '
+        '<p class="hero-lede"><strong>Briefora.</strong> '
         "Drop in the pack and the email from the product team. "
         "We'll read both, find <strong>everything that has to change</strong> - "
         "including the things the email forgot - ask you when we're not sure, and "
@@ -1796,42 +1706,34 @@ def main() -> None:
 
     analysed = st.session_state.get("state") is not None
     hero(compact=analysed)
-    artwork_bytes, artwork_name, email_text, change_count, analyse_clicked = input_panel(
-        analysed
-    )
+    (
+        artwork_bytes,
+        artwork_name,
+        email_text,
+        analyse_clicked,
+        spec_text,
+        spec_name,
+    ) = input_panel(analysed)
 
     if st.session_state.get("error"):
-        message = st.session_state["error"]
-        st.error(message)
-        # Only an unexpected failure has a traceback worth unfolding. For
-        # "the file is empty" the expander repeated the sentence above it,
-        # which makes a handled input problem look like a crash.
-        if "Traceback" in message:
-            with st.expander("Technical detail"):
-                st.code(message)
+        # A plain sentence for the user; any technical detail is tucked away
+        # for whoever supports the app.
+        st.error(st.session_state["error"])
+        detail = st.session_state.get("error_detail")
+        if detail:
+            with st.expander("Details for support"):
+                st.code(detail)
 
     if analyse_clicked:
-        env_var, console_url = PROVIDER_KEYS[SETTINGS.provider]
-        if not sdk_is_installed():
-            st.session_state["error"] = (
-                f"Cannot analyse: the {SETTINGS.provider} SDK is not installed. "
-                f"Run `pip install -r requirements.txt` (or `{sdk_install_hint()}`) "
-                f"and restart Streamlit. Run `python -m src.config` to check your setup."
-            )
-        elif not has_api_key():
-            # Caught here so the user gets an instruction, not a stack trace.
-            st.session_state["error"] = (
-                f"Cannot analyse: {env_var} is not set (LLM_PROVIDER="
-                f"{SETTINGS.provider}). Add it to .env and restart Streamlit - see the "
-                f"sidebar, or run `python -m src.config` to check your setup. "
-                f"No key is needed for `python -m tools.make_sample_output`."
-            )
+        st.session_state["error_detail"] = None
+        if not setup_ready():
+            st.session_state["error"] = SETUP_MESSAGE
         elif artwork_bytes is None:
-            st.session_state["error"] = "Upload the pack artwork first."
+            st.session_state["error"] = "Add the pack artwork first."
         elif not email_text.strip():
-            st.session_state["error"] = "Paste or upload the product-team email first."
+            st.session_state["error"] = "Paste the email from the product team first."
         else:
-            _run_analysis(artwork_bytes, artwork_name, email_text, change_count)
+            _run_analysis(artwork_bytes, artwork_name, email_text, spec_text, spec_name)
 
     state = st.session_state["state"]
     if state is None:
@@ -1849,14 +1751,19 @@ def main() -> None:
             show_side_rail(state)
     with table_col:
         show_changes(state)
-        show_inventory(state)
         show_questions(state)
         show_review_table(state)
         show_finalise(state)
         show_revision_check(state)
 
 
-def _run_analysis(artwork_bytes: bytes, name: str, email_text: str, change_count: int) -> None:
+def _run_analysis(
+    artwork_bytes: bytes,
+    name: str,
+    email_text: str,
+    spec_text: str = "",
+    spec_name: str = "",
+) -> None:
     progress_bar = st.progress(0.0, text="Starting")
     order = ["ingest", "changes", "inventory", "impact", "questions", "done"]
 
@@ -1870,23 +1777,35 @@ def _run_analysis(artwork_bytes: bytes, name: str, email_text: str, change_count
             artwork.path,
             email_text,
             progress=progress,
-            task_statement_change_count=change_count or None,
             artwork=artwork,
+            spec_text=spec_text or None,
+            spec_name=spec_name,
         )
         st.session_state["error"] = None
     except LLMError as exc:
-        # Includes the "SDK not installed" case - an instruction, not a trace.
-        st.session_state["error"] = str(exc)
+        # The AI service failed (busy, rate-limited, bad reply). The reason is
+        # technical, so it goes behind "Details for support".
+        st.session_state["error"] = (
+            "We couldn't get an answer from the AI service just now. Please wait "
+            "a minute and press Create the brief again."
+        )
+        st.session_state["error_detail"] = str(exc)
     except (EmptyRequest, NoChangesRequested, NotPackagingArtwork) as exc:
         # Bad input, not a bug: say what is wrong with the file or the email.
         st.session_state["error"] = str(exc)
     except (BlankArtwork, UnreadableArtwork, UnsupportedArtwork) as exc:
         st.session_state["error"] = str(exc)
     except MissingAPIKey as exc:
-        # Not a bug - just an unconfigured key. Show the instruction, not a trace.
-        st.session_state["error"] = str(exc)
+        # Not a bug - just an unconfigured key.
+        st.session_state["error"] = SETUP_MESSAGE
+        st.session_state["error_detail"] = str(exc)
     except Exception as exc:  # noqa: BLE001 - friendly message, detail in expander
         st.session_state["error"] = (
+            "Something went wrong while creating the brief. Please try again. "
+            "If it keeps happening, send the details below to whoever looks "
+            "after this app."
+        )
+        st.session_state["error_detail"] = (
             f"{type(exc).__name__}: {exc}\n\n{traceback.format_exc(limit=3)}"
         )
     finally:
