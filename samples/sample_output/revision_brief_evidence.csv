@@ -6,10 +6,10 @@ R4,Honey claim (front),Implied,Verified in artwork text,1,front,MADE WITH REAL H
 R5,Net weight statement (front),Explicit,Verified in artwork text,1,front,NET WT 480 g,"Email: ""moving Berry Crunch from 480 g to 600 g"""
 R6,"Net weight, ounce equivalent",Implied,Verified in artwork text,1,front,(16.9 oz),Implied by change C1
 R7,Vegetarian logo,Implied,Verified in artwork text,1,front,V SUITABLE FOR VEGETARIANS,Implied by change C3
-R8,Ingredients entry - coconut oil,Explicit,Verified in artwork text,1,back,Coconut oil (6%),"Email: ""the oil is now sunflower oil only"""
-R9,Ingredients entry - honey,Explicit,Verified in artwork text,1,back,Honey (9%),"Email: ""replacing the honey with date syrup"""
-R10,Ingredients entry - sunflower oil,Explicit,Verified in artwork text,1,back,Sunflower oil (4%),"Email: ""the oil is now sunflower oil only"""
-R11,Ingredients list (full declaration),Implied,Verified in artwork text,1,back,"Wholegrain OAT flakes (58%), Dried berries (12%) (cranberries, blueberries, strawberries), Honey (9%), Coconut oil (6%), Sunflower oil (4%), ALMONDS (4%), Rice flour, Sea salt, Natural flavouring.",Implied by change C2
+R8,Ingredients list (full declaration),Implied,Verified in artwork text,1,back,"Wholegrain OAT flakes (58%), Dried berries (12%) (cranberries, blueberries, strawberries), Honey (9%), Coconut oil (6%), Sunflower oil (4%), ALMONDS (4%), Rice flour, Sea salt, Natural flavouring.",Implied by change C2
+R9,Ingredients entry - coconut oil,Explicit,Verified in artwork text,1,back,Coconut oil (6%),"Email: ""the oil is now sunflower oil only"""
+R10,Ingredients entry - honey,Explicit,Verified in artwork text,1,back,Honey (9%),"Email: ""replacing the honey with date syrup"""
+R11,Ingredients entry - sunflower oil,Explicit,Verified in artwork text,1,back,Sunflower oil (4%),"Email: ""the oil is now sunflower oil only"""
 R12,Honey sweetening claim,Implied,Verified in artwork text,1,back,Sweetened only with honey - no refined sugar added.,Implied by change C3
 R13,Nutrition - sugars row,Implied,Verified in artwork text,1,back,of which sugars 19.4 g 9.7 g 93.1 g,Implied by change C3
 R14,Servings per pack,Implied,Verified in artwork text,1,back,About 10 servings per pack,Implied by change C1

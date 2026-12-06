@@ -569,7 +569,7 @@
         "text": "What is the new declared ingredient order for the 600 g recipe?",
         "why_it_matters": "Ingredients are declared in descending order by weight, so swapping honey for date syrup may move entries.",
         "blocks_rows": [
-          "R9",
+          "R8",
           "R10",
           "R11"
         ],
