@@ -147,6 +147,49 @@ REVISION_KEYS = (
 )
 
 
+def refresh_after_code_reload() -> None:
+    """Rebuild saved session objects after Streamlit reloads edited code.
+
+    When a source file changes, Streamlit re-imports it on the next run, which
+    creates new classes. Objects already in session state still belong to the
+    old classes, and pydantic rejects them ("Input should be a valid
+    dictionary or instance of BriefRow"). Round-tripping them through plain
+    data rebuilds them with the current classes, so the user's work survives.
+    """
+    from src import models
+    from src.state import SessionState
+
+    code_id = id(models.BriefRow)
+    if st.session_state.get("_code_id") == code_id:
+        return
+    st.session_state["_code_id"] = code_id
+
+    def rebuild(value, cls):
+        if value is None:
+            return None
+        try:
+            return cls.model_validate(value.model_dump())
+        except Exception:  # noqa: BLE001 - unrecoverable: drop it rather than crash
+            return None
+
+    state = st.session_state.get("state")
+    if state is not None:
+        st.session_state["state"] = rebuild(state, SessionState)
+    st.session_state["revision_report"] = rebuild(
+        st.session_state.get("revision_report"), models.RevisionCheckReport
+    )
+    st.session_state["revised_artwork"] = rebuild(
+        st.session_state.get("revised_artwork"), models.Artwork
+    )
+    rounds = st.session_state.get("revision_rounds") or []
+    fresh_rounds = []
+    for entry in rounds:
+        report = rebuild(entry.get("report"), models.RevisionCheckReport)
+        if report is not None:
+            fresh_rounds.append({**entry, "report": report})
+    st.session_state["revision_rounds"] = fresh_rounds or None
+
+
 def reset() -> None:
     for key in (
         "state", "error", "error_detail", "finalised", "selected_row",
@@ -1700,6 +1743,7 @@ def hero(compact: bool) -> None:
 
 def main() -> None:
     init_state()
+    refresh_after_code_reload()
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     # Show anything queued by the action that caused this rerun.
     flush_toasts()

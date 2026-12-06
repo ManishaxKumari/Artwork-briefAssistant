@@ -598,4 +598,43 @@ class TestTheScreenSaysWhatTheBriefSays:
 
     def test_the_product_is_named_in_the_hero(self, all_rows):
         markdown = " ".join(b.value for b in all_rows.markdown)
-        assert "PackPilot" in markdown
+        assert "Briefora" in markdown
+
+
+class TestCodeReload:
+    """Streamlit re-imports edited source files on the next run, creating new
+    classes, while session state still holds objects of the old ones. That
+    used to crash with "Input should be a valid dictionary or instance of
+    BriefRow". The app must rebuild the saved objects and carry on."""
+
+    def test_a_code_reload_mid_session_does_not_crash(self, analysed_state):
+        import sys
+
+        at = AppTest.from_file(APP_PATH, default_timeout=120)
+        at.session_state["state"] = analysed_state.model_copy(deep=True)
+        at.session_state["approved_reflow"] = False
+        at.run()
+        at.checkbox(key="continue_with_open").check().run()
+        [b for b in at.button if b.label == "Sign off all"][0].click().run()
+        [b for b in at.button if b.label == "Finalise and export"][0].click().run()
+        rows_before = len(at.session_state["state"].rows)
+
+        # What Streamlit does when it sees a changed file under the app.
+        saved = {n: m for n, m in sys.modules.items() if n == "src" or n.startswith("src.")}
+        for name in saved:
+            del sys.modules[name]
+        try:
+            name = "example_artwork_v2_good.pdf"
+            at.file_uploader(key="revised_upload").upload(
+                name, (REPO_ROOT / "samples" / name).read_bytes()
+            )
+            at.run()
+            at.button(key="check_revision").click().run()
+            assert not at.exception, at.exception
+            assert len(at.session_state["state"].rows) == rows_before
+            assert at.session_state["revision_report"] is not None
+        finally:
+            # Put the originals back so later tests share one set of classes.
+            for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
+                del sys.modules[name]
+            sys.modules.update(saved)
