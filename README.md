@@ -1,4 +1,4 @@
-# Briefora
+# Briefora - https://briefora.streamlit.app/
 
 ### From a messy change-request email to a brief the design agency can't misread
 
@@ -7,8 +7,6 @@
 Built for **Esko AIForge — Problem 1: Artwork Change Request to Revision Brief**
 (Dancing Fish Granola Co., Berry Crunch 480 g).
 
-> **Demo video (under 2 min):** _add your link here_
-> **Code:** https://github.com/ManishaxKumari/Artwork-briefAssistant
 
 ---
 
