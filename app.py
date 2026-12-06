@@ -64,6 +64,7 @@ from src.pipeline import (
     analyse,
 )
 from src.revision import VERDICT_LABELS, summary_line
+from src.spec_sheet import SPEC_EXTENSIONS, UnreadableSpecSheet, load_spec_sheet_bytes
 from src.revision import to_dataframe as to_revision_dataframe
 from src.stages.impact import coverage_report
 from src.stages.pack_checks import CHECK_LABELS
@@ -206,7 +207,7 @@ def _docket_head() -> None:
     st.markdown(
         '<div class="docket-head">'
         '<span class="docket-title">The job</span>'
-        '<span class="docket-sub">the pack + the email</span>'
+        '<span class="docket-sub">the pack + the email + spec</span>'
         "</div>",
         unsafe_allow_html=True,
     )
@@ -260,7 +261,7 @@ def _setup_warnings() -> None:
         )
 
 
-def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool]:
+def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool, str, str]:
     """The job bag: artwork in, change request in, Analyse.
 
     It lives in the main column until there is a brief to show, then moves to
@@ -352,6 +353,42 @@ def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool]:
                 )
                 st.caption(source)
 
+        # ---- 3. the spec / content sheet (optional) -------------------------
+        spec_head = st.empty()
+        spec_note = st.empty()
+        spec_upload = st.file_uploader(
+            "Spec sheet",
+            type=list(SPEC_EXTENSIONS),
+            help=(
+                "Optional. The product content / specification sheet (.xlsx or "
+                ".csv). Used as supporting evidence for knock-on changes and to "
+                "flag where the sheet and the printed pack disagree."
+            ),
+            label_visibility="collapsed",
+            key="spec_upload",
+        )
+        spec_text = ""
+        spec_name = ""
+        spec_error = ""
+        if spec_upload is not None:
+            spec_name = spec_upload.name
+            try:
+                spec_text = load_spec_sheet_bytes(spec_upload.getvalue(), spec_name)
+            except UnreadableSpecSheet as exc:
+                spec_error = str(exc)
+        with spec_head:
+            if spec_text:
+                _step(3, "The spec sheet", spec_name, "done")
+            elif spec_error:
+                _step(3, "The spec sheet", "unreadable", "pending")
+            else:
+                _step(3, "The spec sheet", "optional", "quiet")
+        with spec_note:
+            if spec_text:
+                st.caption(f"{len(spec_text.splitlines())} fields read")
+            elif spec_error:
+                st.error(spec_error)
+
         # ---- the action, right after the things it acts on ------------------
         st.markdown('<div class="docket-rule"></div>', unsafe_allow_html=True)
         ready = upload is not None and bool(email_text.strip())
@@ -414,6 +451,8 @@ def input_panel(analysed: bool) -> tuple[bytes | None, str, str, int, bool]:
         email_text,
         int(change_count),
         analyse_clicked,
+        spec_text,
+        spec_name,
     )
 
 
@@ -1796,9 +1835,15 @@ def main() -> None:
 
     analysed = st.session_state.get("state") is not None
     hero(compact=analysed)
-    artwork_bytes, artwork_name, email_text, change_count, analyse_clicked = input_panel(
-        analysed
-    )
+    (
+        artwork_bytes,
+        artwork_name,
+        email_text,
+        change_count,
+        analyse_clicked,
+        spec_text,
+        spec_name,
+    ) = input_panel(analysed)
 
     if st.session_state.get("error"):
         message = st.session_state["error"]
@@ -1831,7 +1876,9 @@ def main() -> None:
         elif not email_text.strip():
             st.session_state["error"] = "Paste or upload the product-team email first."
         else:
-            _run_analysis(artwork_bytes, artwork_name, email_text, change_count)
+            _run_analysis(
+                artwork_bytes, artwork_name, email_text, change_count, spec_text, spec_name
+            )
 
     state = st.session_state["state"]
     if state is None:
@@ -1856,7 +1903,14 @@ def main() -> None:
         show_revision_check(state)
 
 
-def _run_analysis(artwork_bytes: bytes, name: str, email_text: str, change_count: int) -> None:
+def _run_analysis(
+    artwork_bytes: bytes,
+    name: str,
+    email_text: str,
+    change_count: int,
+    spec_text: str = "",
+    spec_name: str = "",
+) -> None:
     progress_bar = st.progress(0.0, text="Starting")
     order = ["ingest", "changes", "inventory", "impact", "questions", "done"]
 
@@ -1872,6 +1926,8 @@ def _run_analysis(artwork_bytes: bytes, name: str, email_text: str, change_count
             progress=progress,
             task_statement_change_count=change_count or None,
             artwork=artwork,
+            spec_text=spec_text or None,
+            spec_name=spec_name,
         )
         st.session_state["error"] = None
     except LLMError as exc:

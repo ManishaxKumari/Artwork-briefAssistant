@@ -27,6 +27,7 @@ from src.models import (
     QuestionList,
 )
 from src.normalise import normalise, value_is_grounded
+from src.spec_sheet import spec_block
 
 SYSTEM = """\
 You review a draft packaging revision brief and raise ONLY the questions that
@@ -113,6 +114,7 @@ def find_issues(
     rows: list[BriefRow],
     candidate_questions: list[str] | None = None,
     task_statement_change_count: int | None = None,
+    spec_text: str | None = None,
 ) -> QuestionList:
     """Stage 4: produce the blocking questions, model-written then filtered."""
     deterministic = detect_mechanically(changes, inventory, rows, task_statement_change_count)
@@ -134,6 +136,7 @@ def find_issues(
             else "No change count was stated for this brief, so do not query "
                  "the grouping."
         )
+        + spec_block(spec_text)
     )
 
     result = forced_tool_call(

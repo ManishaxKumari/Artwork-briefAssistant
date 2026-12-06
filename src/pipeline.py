@@ -63,9 +63,16 @@ def analyse(
     progress: ProgressFn = _noop,
     task_statement_change_count: int | None = None,
     artwork: Artwork | None = None,
+    spec_text: str | None = None,
+    spec_name: str = "",
 ) -> SessionState:
     """Run the non-interactive part of the pipeline."""
-    state = SessionState(email_text=email_text, artwork_path=artwork_path)
+    state = SessionState(
+        email_text=email_text,
+        artwork_path=artwork_path,
+        spec_text=spec_text or "",
+        spec_name=spec_name,
+    )
 
     # Cheap guards first. Each of these would otherwise cost five model calls
     # to arrive at an empty brief, which reads like a bug rather than like the
@@ -116,7 +123,13 @@ def analyse(
         )
 
     progress("impact", STAGE_LABELS["impact"])
-    impact = analyse_impact(state.changes, state.inventory)
+    if spec_text:
+        state.log(
+            "system",
+            "spec-sheet",
+            detail=f"{spec_name or 'spec sheet'}: {len(spec_text.splitlines())} field line(s)",
+        )
+    impact = analyse_impact(state.changes, state.inventory, spec_text=spec_text)
     state.rows = impact.rows
     state.unchanged = impact.unchanged
 
@@ -127,6 +140,7 @@ def analyse(
         state.rows,
         candidate_questions=impact.candidate_questions,
         task_statement_change_count=task_statement_change_count,
+        spec_text=spec_text,
     )
     state.questions = issues.questions
 
@@ -152,13 +166,25 @@ def analyse(
 
 def _main(argv: list[str]) -> int:
     if len(argv) < 3:
-        print("usage: python -m src.pipeline <artwork file> <email.txt>")
+        print("usage: python -m src.pipeline <artwork file> <email.txt> [spec.xlsx|.csv]")
         return 2
 
     def show(stage: str, message: str) -> None:
         print(f"[{stage}] {message}", flush=True)
 
-    state = analyse(argv[1], load_email(argv[2]), progress=show)
+    spec_text = None
+    spec_name = ""
+    if len(argv) > 3:
+        from pathlib import Path
+
+        from src.spec_sheet import load_spec_sheet
+
+        spec_text = load_spec_sheet(argv[3])
+        spec_name = Path(argv[3]).name
+
+    state = analyse(
+        argv[1], load_email(argv[2]), progress=show, spec_text=spec_text, spec_name=spec_name
+    )
 
     print("\n" + "=" * 90)
     print(format_changes(state.changes))
