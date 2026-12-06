@@ -148,7 +148,73 @@ gives the same answer every time, and needs no API key.
 
 ---
 
-## How it works
+## Architecture
+
+```mermaid
+flowchart TB
+    U(["👤 Brand manager"])
+
+    APP["🖥️ <b>Web app</b><br/>upload · answer questions · sign off rows · export<br/><i>Streamlit · HTML/CSS theme</i>"]
+
+    subgraph ENGINE["⚙️ Brief engine · Python 3.11+ · Pydantic models"]
+        direction LR
+        RD["📥 Readers<br/>text · positions · page images<br/><i>PyMuPDF · Pillow · openpyxl</i>"]
+        S1["1 · Email<br/>→ changes"]
+        S2["2 · Read<br/>the pack<br/><i>vision</i>"]
+        S3["3 · Knock-on<br/>changes"]
+        S4["4 · Conflicts &<br/>questions"]
+        BB["📋 Brief builder<br/>6 columns · do-not-change<br/>open items · evidence<br/><i>pandas</i>"]
+        RD --> S1 --> S2 --> S3 --> S4 --> BB
+    end
+
+    subgraph AI["🤖 AI gateway"]
+        direction LR
+        CL["Claude Sonnet 5.5<br/>default<br/><i>anthropic SDK · tool calls</i>"]
+        GE["Gemini 3.5 Flash-Lite<br/>free option<br/><i>google-genai SDK · JSON schema</i>"]
+    end
+
+    subgraph RULES["✔ Rule-based checks · no AI"]
+        direction LR
+        PC["Pack maths<br/>barcode · % · oz · nutrition<br/><i>plain Python rules</i>"]
+        VR["Revision check<br/>agency proof vs brief<br/><i>text diff · NumPy pixel diff</i>"]
+    end
+
+    KB[("📚 Packaging checklist<br/>+ allergen list<br/><i>Markdown files</i>")]
+    OUT[["📄 PDF · Word · CSV · JSON<br/><i>ReportLab · python-docx</i>"]]
+    TEST[["🧪 573 tests<br/><i>pytest · Streamlit AppTest<br/>GitHub Actions CI</i>"]]
+
+    U <--> APP
+    APP <--> ENGINE
+    KB -.->|"rules"| ENGINE
+    ENGINE <-->|"strict schema<br/>+ code checks"| AI
+    ENGINE --> RULES
+    ENGINE --> OUT
+    TEST -.->|"replays recorded<br/>AI answers"| AI
+
+    classDef ai fill:#5b3fd6,stroke:#3b2a8f,color:#fff;
+    classDef rule fill:#d4ff3a,stroke:#7a9400,color:#1c2400;
+    classDef plain fill:#ffffff,stroke:#888,color:#111;
+    class S1,S2,S3,S4,CL,GE ai;
+    class PC,VR rule;
+    class RD,BB,KB,OUT,APP,TEST plain;
+```
+
+*The line in italics on each box names the technology it runs on. **Purple** = AI, **green** = plain-code checks, **white** = inputs, data and outputs.*
+
+| Layer | What it does | Why it's built this way |
+|---|---|---|
+| **Web app** | The only thing the user sees: upload, answer, sign off, export, check the proof | Plain words and buttons, no settings. Non-technical users never touch code or prompts. |
+| **Brief engine** | Runs the readers and the four AI stages in order and passes each one's checked result to the next | Small steps are easy to check. One giant prompt can't be checked. |
+| **Readers** | Pull the real text, its position and page images out of the artwork, plus the optional spec sheet | Gives the code something to **check the AI against**, and lets the app draw boxes on the pack. |
+| **AI stages** | Extract changes, read the pack, find knock-on changes, raise questions | Each is followed by code that can only remove or correct what the AI said, never add to it. |
+| **Rule-based checks** | Check the pack's maths, and later check the agency's revision | No AI, so they're free, instant and give the same answer every time. |
+| **Knowledge files** | The packaging checklist and allergen list, as plain Markdown | Teach Briefora a new rule by editing a text file, with no code change. |
+| **AI gateway** | The single door every AI call goes through | Swap Claude ↔ Gemini with one line in `.env`. Tests replay recorded answers, so all 573 run with no key and no internet. |
+| **Brief builder** | Assembles the 6-column brief, the do-not-change list and open items, then exports | One source of truth for the screen and every export format. |
+
+---
+
+## How it works, step by step
 
 ```mermaid
 flowchart LR
