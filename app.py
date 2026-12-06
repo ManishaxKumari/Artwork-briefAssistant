@@ -147,6 +147,49 @@ REVISION_KEYS = (
 )
 
 
+def refresh_after_code_reload() -> None:
+    """Rebuild saved session objects after Streamlit reloads edited code.
+
+    When a source file changes, Streamlit re-imports it on the next run, which
+    creates new classes. Objects already in session state still belong to the
+    old classes, and pydantic rejects them ("Input should be a valid
+    dictionary or instance of BriefRow"). Round-tripping them through plain
+    data rebuilds them with the current classes, so the user's work survives.
+    """
+    from src import models
+    from src.state import SessionState
+
+    code_id = id(models.BriefRow)
+    if st.session_state.get("_code_id") == code_id:
+        return
+    st.session_state["_code_id"] = code_id
+
+    def rebuild(value, cls):
+        if value is None:
+            return None
+        try:
+            return cls.model_validate(value.model_dump())
+        except Exception:  # noqa: BLE001 - unrecoverable: drop it rather than crash
+            return None
+
+    state = st.session_state.get("state")
+    if state is not None:
+        st.session_state["state"] = rebuild(state, SessionState)
+    st.session_state["revision_report"] = rebuild(
+        st.session_state.get("revision_report"), models.RevisionCheckReport
+    )
+    st.session_state["revised_artwork"] = rebuild(
+        st.session_state.get("revised_artwork"), models.Artwork
+    )
+    rounds = st.session_state.get("revision_rounds") or []
+    fresh_rounds = []
+    for entry in rounds:
+        report = rebuild(entry.get("report"), models.RevisionCheckReport)
+        if report is not None:
+            fresh_rounds.append({**entry, "report": report})
+    st.session_state["revision_rounds"] = fresh_rounds or None
+
+
 def reset() -> None:
     for key in (
         "state", "error", "error_detail", "finalised", "selected_row",
@@ -395,36 +438,27 @@ def show_changes(state) -> None:
         "find that line word for word, it's flagged.",
     )
 
-    # Small tick cards, two to a row: the change, its tick, and the quote.
-    # Five tall full-width cards made this section feel like a wall of text.
-    changes = state.changes.changes
-    for start in range(0, len(changes), 2):
-        cols = st.columns(2)
-        for col, change in zip(cols, changes[start : start + 2]):
-            with col, st.container(border=True, height="stretch"):
-                tick = (
-                    '<span class="tick ok">&#10003;</span>'
-                    if change.quote_verified
-                    else '<span class="tick warn">?</span>'
-                )
-                late = (
-                    '<span class="mark pending">value arrives later</span>'
-                    if change.status == "pending"
-                    else ""
-                )
-                st.markdown(
-                    f'<div class="tick-head">{tick}<span class="row-ref">{change.id}</span>'
-                    f'<span class="tick-title">{html.escape(change.summary)}</span></div>'
-                    f'<div class="tick-quote">&ldquo;{html.escape(change.source_quote)}&rdquo;</div>'
-                    f'<div class="tick-meta">{html.escape(change.action)} · '
-                    f'{html.escape(change.target)}'
-                    + ("" if change.quote_verified else " · quote not found word for word")
-                    + f"</div>{late}",
-                    unsafe_allow_html=True,
-                )
-
-    if state.changes.grouping_note:
-        st.info(f"{state.changes.grouping_note}", title="How we grouped them")
+    # One compact table: number, the change, the email line it came from.
+    rows = []
+    for number, change in enumerate(state.changes.changes, start=1):
+        if change.status == "pending":
+            note = '<span class="mark pending">arrives later</span>'
+        elif not change.quote_verified:
+            note = '<span class="mark implied">check wording</span>'
+        else:
+            note = '<span class="tick ok" title="Found in the email">&#10003;</span>'
+        rows.append(
+            f"<tr><td class='n'>{number}</td>"
+            f"<td>{html.escape(change.summary)}</td>"
+            f"<td class='q'>&ldquo;{html.escape(change.source_quote)}&rdquo;</td>"
+            f"<td class='s'>{note}</td></tr>"
+        )
+    st.markdown(
+        '<table class="changes-table"><thead><tr><th>#</th><th>Change</th>'
+        "<th>From the email</th><th></th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>",
+        unsafe_allow_html=True,
+    )
 
 
 def show_pack_checks(report, what: str) -> None:
@@ -711,6 +745,8 @@ def show_review_table(state) -> None:
         st.warning("We couldn't draft any rows. Check the changes and what we read on the pack, above.")
         return
 
+    colour_bar(state)
+
     bulk1, bulk2, spacer, toggle = st.columns([1, 1, 1.2, 1.4], vertical_alignment="center")
     if bulk1.button("Sign off all", width="stretch",
                     help="Sign off every row not yet decided."):
@@ -970,7 +1006,6 @@ def show_side_rail(state) -> None:
             ("violet", str(open_questions), "Questions open"),
         ]
     )
-    ink_key()
 
     show_pack_checks(state.pack_checks, "the pack")
 
@@ -1459,7 +1494,26 @@ CUSTOM_CSS = """
 .tile.plain  { background: var(--card); border: 1px solid var(--rule); color: var(--paper); }
 
 /* --- Progress strip: one patch per brief row ------------------------------ */
-.colour-bar { display: flex; gap: 3px; margin: 0.4rem 0 0.4rem; height: 10px; }
+.colour-bar { display: flex; gap: 2px; margin: 0.2rem 0 0.3rem; height: 6px; }
+.bar-key { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.7rem; color: var(--muted); margin: 0.1rem 0 0.7rem; }
+.bar-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.bar-key .sw { display: inline-block; width: 14px; height: 6px; border-radius: 2px; }
+.bar-key .sw.lime { background: var(--lime); }
+.bar-key .sw.violet { background: var(--violet); }
+.bar-key .sw.open { border: 1px dashed #6A6A64; }
+
+/* --- What the email asks for: one compact table ------------------------- */
+.changes-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin: 0.2rem 0 0.6rem; }
+.changes-table th {
+    text-align: left; font-weight: 500; font-size: 0.72rem; color: var(--muted);
+    padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--rule);
+}
+.changes-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.4; }
+.changes-table td.n { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); width: 2rem; }
+.changes-table td.q { color: var(--muted); font-size: 0.8rem; }
+.changes-table td.s { width: 1%; white-space: nowrap; text-align: right; }
+.changes-table .tick { margin-right: 0; }
+@container (max-width: 560px) { .changes-table td.q { display: none; } }
 .colour-bar .patch {
     flex: 1 1 0; min-width: 3px; border-radius: 2px;
     border: 1px dashed #4A4A45; background: transparent;
@@ -1468,7 +1522,7 @@ CUSTOM_CSS = """
 .colour-bar .patch.done { border: none; background: var(--lime); }
 .colour-bar .patch.done.implied { background: var(--violet); }
 .colour-bar .patch.dropped { border: 1px solid var(--drop); opacity: 0.5; }
-.bar-caption { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.2rem; }
+.bar-caption { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.2rem; }
 .bar-caption .tally { font-family: var(--mono); font-size: 0.72rem; }
 
 /* --- Tags: where a change came from, and what state it is in -------------- */
@@ -1652,22 +1706,16 @@ def colour_bar(state) -> None:
     if open_questions:
         tally.insert(0, f"{open_questions} question{'s' if open_questions != 1 else ''} open")
 
+    # The strip, its caption and a one-line key, kept small: it sits inside
+    # section 03, above the rows it summarises.
     st.markdown(
         f'<div class="colour-bar">{"".join(patches)}</div>'
         f'<div class="bar-caption"><span>{left}</span>'
-        f'<span class="tally">{" · ".join(tally)}</span></div>',
-        unsafe_allow_html=True,
-    )
-
-
-def ink_key() -> None:
-    """What the colours mean. Shown once, near the top, so every tag below reads."""
-    st.markdown(
-        '<div style="margin:0.2rem 0 0.4rem">'
-        '<span class="mark email">from the email</span>'
-        '<span class="mark implied">found on the pack</span>'
-        '<span class="mark pending">still open</span>'
-        '<span class="mark done">signed off</span>'
+        f'<span class="tally">{" · ".join(tally)}</span></div>'
+        '<div class="bar-key">'
+        '<span><i class="sw lime"></i>signed off (from the email)</span>'
+        '<span><i class="sw violet"></i>signed off (found on the pack)</span>'
+        '<span><i class="sw open"></i>not decided yet</span>'
         "</div>",
         unsafe_allow_html=True,
     )
@@ -1700,6 +1748,7 @@ def hero(compact: bool) -> None:
 
 def main() -> None:
     init_state()
+    refresh_after_code_reload()
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     # Show anything queued by the action that caused this rerun.
     flush_toasts()
@@ -1741,7 +1790,6 @@ def main() -> None:
         return
 
     proof_slug(state)
-    colour_bar(state)
 
     table_col, art_col = st.columns([3, 2], gap="medium")
     with art_col:
