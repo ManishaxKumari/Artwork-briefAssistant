@@ -446,9 +446,8 @@ def show_pack_checks(report, what: str) -> None:
         for note in report.notes:
             st.info(note)
         if report.checks_run:
-            st.caption(
-                "Checked: " + ", ".join(CHECK_LABELS.get(n, n) for n in report.checks_run)
-            )
+            checked_labels = [CHECK_LABELS.get(n) or n for n in report.checks_run]
+            st.caption("Checked: " + ", ".join(checked_labels))
         for finding in report.findings:
             st.warning(
                 f"{finding.detail}  \nPage {finding.page}.",
@@ -1259,8 +1258,9 @@ def show_revision_check(state) -> None:
         disabled=upload is None,
         key="check_revision",
     ):
-        run_revision_check(state, upload.getvalue(), upload.name)
-        st.rerun()
+        if upload is not None:
+            run_revision_check(state, upload.getvalue(), upload.name)
+            st.rerun()
 
     if st.session_state.get("revision_error"):
         st.error(st.session_state["revision_error"])
