@@ -17,7 +17,7 @@ and "the file contains 480 g".
 from __future__ import annotations
 
 from src.llm import forced_tool_call
-from src.models import Artwork, ChangeList, Element, Inventory, Page
+from src.models import Artwork, ChangeList, Element, Inventory, Page, TextSpan
 from src.normalise import normalise, value_is_grounded
 
 PASS1_SYSTEM = """\
@@ -260,46 +260,116 @@ def merge_elements(primary: list[Element], extra: list[Element]) -> list[Element
     return merged
 
 
-def attach_bboxes(elements: list[Element], artwork: Artwork) -> None:
-    """Give each element a bbox by matching its text against the PDF spans.
+# Kinds whose current_value describes a picture rather than quoting printed
+# text: matching their words against the text layer only finds unrelated copy.
+_PICTURE_KINDS = {"image"}
 
-    Enables the "highlight the location on the artwork" feature in the UI.
-    Best effort only: no match, no bbox.
+# The shortest run of characters (spaces ignored) we trust to point at one place.
+_MIN_MATCH_CHARS = 3
+
+# Long copy (an ingredients block, a claim) may be read slightly differently by
+# the model further along; its opening words still say where it is printed.
+_PREFIX_WORDS = (8, 5, 3)
+
+
+def _compact_index(page: Page) -> tuple[str, list[TextSpan]]:
+    """The page's text with all whitespace removed, and the span behind each character.
+
+    Spacing is ignored on purpose. Packaging PDFs often store text one letter
+    per span (arched or tracked-out headings) and break copy across lines, so
+    the same words appear with arbitrary spaces in the text layer. Spans that
+    repeat the same text in the same place (overprint and varnish layers) are
+    kept once.
     """
-    spans_by_page: dict[int, list] = {}
-    for page in artwork.pages:
-        spans_by_page[page.number] = page.spans
+    chars: list[str] = []
+    owners: list[TextSpan] = []
+    seen: set[tuple] = set()
+    for span in page.spans:
+        text = "".join(normalise(span.text).split())
+        if not text:
+            continue
+        key = (text, tuple(round(v, 1) for v in span.bbox))
+        if key in seen:
+            continue
+        seen.add(key)
+        chars.append(text)
+        owners.extend([span] * len(text))
+    return "".join(chars), owners
+
+
+def _box_for(needle: str, text: str, owners: list[TextSpan]) -> list[float] | None:
+    """The box round the first place `needle` (spaces removed) is printed, if any."""
+    if len(needle) < _MIN_MATCH_CHARS:
+        return None
+    start = text.find(needle)
+    if start == -1:
+        return None
+    touched = owners[start : start + len(needle)]
+    return [
+        min(s.bbox[0] for s in touched),
+        min(s.bbox[1] for s in touched),
+        max(s.bbox[2] for s in touched),
+        max(s.bbox[3] for s in touched),
+    ]
+
+
+def attach_bboxes(elements: list[Element], artwork: Artwork) -> None:
+    """Give each element a bbox by finding its text in the PDF's text layer.
+
+    Enables "Show on artwork" in the UI. The value must be found as one
+    continuous run of printed text - never stitched together from words that
+    happen to appear elsewhere on the page, which used to draw boxes over half
+    the carton. No match, no bbox: the UI then says where to look instead.
+    """
+    indexes = {page.number: _compact_index(page) for page in artwork.pages}
+    pages = {page.number: page for page in artwork.pages}
 
     for element in elements:
-        if element.bbox:
+        # The model may send a box of its own. It is a guess (it put a carton's
+        # barcode on the top flap), so it is only kept if no text match is
+        # found below AND it actually covers text from this element.
+        guessed = element.bbox
+        element.bbox = None
+        if element.kind in _PICTURE_KINDS:
             continue
-        target = normalise(element.current_value)
-        if not target:
+        words = normalise(element.current_value).split()
+        if not words or element.current_value.strip().lower() == "unreadable":
             continue
-        candidates = spans_by_page.get(element.page, [])
-
-        # Exact span match first.
-        for span in candidates:
-            if normalise(span.text) == target:
-                element.bbox = list(span.bbox)
-                break
-        if element.bbox:
-            continue
-
-        # Otherwise union the boxes of the spans contained in the value, which
-        # covers multi-span text like a whole ingredients block.
-        boxes = [
-            span.bbox
-            for span in candidates
-            if len(normalise(span.text)) > 2 and normalise(span.text) in target
+        # The element's own page first, then the rest, in case the model
+        # numbered the page wrongly.
+        order = [element.page] + [n for n in indexes if n != element.page]
+        candidates = ["".join(words)] + [
+            "".join(words[:n]) for n in _PREFIX_WORDS if len(words) > n
         ]
-        if boxes:
-            element.bbox = [
-                min(b[0] for b in boxes),
-                min(b[1] for b in boxes),
-                max(b[2] for b in boxes),
-                max(b[3] for b in boxes),
-            ]
+        for needle in candidates:
+            for number in order:
+                if number not in indexes:
+                    continue
+                box = _box_for(needle, *indexes[number])
+                if box:
+                    element.bbox = box
+                    element.page = number
+                    break
+            if element.bbox:
+                break
+        if element.bbox is None and guessed and _covers_own_text(
+            guessed, "".join(words), pages.get(element.page)
+        ):
+            element.bbox = guessed
+
+
+def _covers_own_text(box: list[float], value: str, page: Page | None) -> bool:
+    """True when `box` overlaps a printed span whose text is part of `value`."""
+    if page is None or len(box) != 4:
+        return False
+    for span in page.spans:
+        text = "".join(normalise(span.text).split())
+        if len(text) < _MIN_MATCH_CHARS or text not in value:
+            continue
+        b = span.bbox
+        if b[0] < box[2] and box[0] < b[2] and b[1] < box[3] and box[1] < b[3]:
+            return True
+    return False
 
 
 def ground_elements(elements: list[Element], artwork: Artwork) -> None:
