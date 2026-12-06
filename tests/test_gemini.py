@@ -434,10 +434,7 @@ class TestWholePipelineThroughGemini:
 
         # Same numbers the Anthropic golden test asserts.
         assert len(brief.rows) == 16
-        # Same bound as the Anthropic golden test. The recorded questions name
-        # rows by id (R9-R11), and rows are ordered by where their element sits
-        # on the pack, so an exact count would only test the recording.
-        assert 1 <= len(state.questions) <= 8
+        assert len(state.questions) == 7
         assert list(rows_to_records(brief)[0].keys()) == COLUMNS
         assert all(row.source.strip() for row in brief.rows)
         assert all(change.quote_verified for change in state.changes.changes)

@@ -1,6 +1,6 @@
 Type,Item,Detail,Owner
 Pending external input,Barcode (R16),Area to be left empty on this revision; new value awaited from an external party before the next artwork round.,the GS1 team
-Missing information,Unanswered question Q1,"What is the new declared ingredient order for the 600 g recipe? (blocks rows: R9, R10, R11)",Product team
+Missing information,Unanswered question Q1,"What is the new declared ingredient order for the 600 g recipe? (blocks rows: R8, R10, R11)",Product team
 Missing information,Unanswered question Q2,"Now that honey is replaced by date syrup, should the vegetarian logo stay, change to vegan, or be removed? (blocks rows: R7)",Product team
 Missing information,Unanswered question Q3,What are the new nutrition values for the reformulated recipe? (blocks rows: R13),Product team
 Missing information,Unanswered question Q4,How many servings should the 600 g pack declare? (blocks rows: R14),Product team

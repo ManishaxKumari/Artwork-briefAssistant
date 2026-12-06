@@ -76,6 +76,16 @@ Evidence: 16 rows: 6 explicit from the email, 10 implied by those changes. 15 ve
     Verification                        : Verified in artwork text (page 1, front panel)
 
   Row 8 [R8]
+    Element                             : Ingredients list (full declaration)
+    Current value on artwork            : Wholegrain OAT flakes (58%), Dried berries (12%) (cranberries, blueberries, strawberries), Honey (9%), Coconut oil (6%), Sunflower oil (4%), ALMONDS (4%), Rice flour, Sea salt, Natural flavouring.
+    New value                           : to be supplied by product team
+    Location on artwork                 : Back panel, ingredients block
+    Reason for change                   : Two ingredients change, and ingredients are declared in descending order by weight, so the whole declaration must be re-issued.
+    Source (email line or user answer)  : Implied by change C2
+    Classification                      : Implied
+    Verification                        : Verified in artwork text (page 1, back panel)
+
+  Row 9 [R9]
     Element                             : Ingredients entry - coconut oil
     Current value on artwork            : Coconut oil (6%)
     New value                           : Remove
@@ -85,7 +95,7 @@ Evidence: 16 rows: 6 explicit from the email, 10 implied by those changes. 15 ve
     Classification                      : Explicit
     Verification                        : Verified in artwork text (page 1, back panel)
 
-  Row 9 [R9]
+  Row 10 [R10]
     Element                             : Ingredients entry - honey
     Current value on artwork            : Honey (9%)
     New value                           : Date syrup
@@ -95,7 +105,7 @@ Evidence: 16 rows: 6 explicit from the email, 10 implied by those changes. 15 ve
     Classification                      : Explicit
     Verification                        : Verified in artwork text (page 1, back panel)
 
-  Row 10 [R10]
+  Row 11 [R11]
     Element                             : Ingredients entry - sunflower oil
     Current value on artwork            : Sunflower oil (4%)
     New value                           : to be supplied by product team
@@ -103,16 +113,6 @@ Evidence: 16 rows: 6 explicit from the email, 10 implied by those changes. 15 ve
     Reason for change                   : Sunflower oil is now the only oil, so its declared percentage changes.
     Source (email line or user answer)  : Email: "the oil is now sunflower oil only"
     Classification                      : Explicit
-    Verification                        : Verified in artwork text (page 1, back panel)
-
-  Row 11 [R11]
-    Element                             : Ingredients list (full declaration)
-    Current value on artwork            : Wholegrain OAT flakes (58%), Dried berries (12%) (cranberries, blueberries, strawberries), Honey (9%), Coconut oil (6%), Sunflower oil (4%), ALMONDS (4%), Rice flour, Sea salt, Natural flavouring.
-    New value                           : to be supplied by product team
-    Location on artwork                 : Back panel, ingredients block
-    Reason for change                   : Two ingredients change, and ingredients are declared in descending order by weight, so the whole declaration must be re-issued.
-    Source (email line or user answer)  : Implied by change C2
-    Classification                      : Implied
     Verification                        : Verified in artwork text (page 1, back panel)
 
   Row 12 [R12]
@@ -180,7 +180,7 @@ Evidence: 16 rows: 6 explicit from the email, 10 implied by those changes. 15 ve
 3. OPEN ITEMS (8)
 
   - [Pending external input] Barcode (R16): Area to be left empty on this revision; new value awaited from an external party before the next artwork round. (owner: the GS1 team)
-  - [Missing information] Unanswered question Q1: What is the new declared ingredient order for the 600 g recipe? (blocks rows: R9, R10, R11) (owner: Product team)
+  - [Missing information] Unanswered question Q1: What is the new declared ingredient order for the 600 g recipe? (blocks rows: R8, R10, R11) (owner: Product team)
   - [Missing information] Unanswered question Q2: Now that honey is replaced by date syrup, should the vegetarian logo stay, change to vegan, or be removed? (blocks rows: R7) (owner: Product team)
   - [Missing information] Unanswered question Q3: What are the new nutrition values for the reformulated recipe? (blocks rows: R13) (owner: Product team)
   - [Missing information] Unanswered question Q4: How many servings should the 600 g pack declare? (blocks rows: R14) (owner: Product team)
