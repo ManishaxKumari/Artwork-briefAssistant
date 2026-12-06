@@ -638,3 +638,28 @@ class TestCodeReload:
             for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
                 del sys.modules[name]
             sys.modules.update(saved)
+
+
+class TestSimplerLayout:
+    def test_the_email_changes_are_one_table(self, app):
+        markdown = " ".join(m.value for m in app.markdown)
+        state = app.session_state["state"]
+        assert markdown.count('class="changes-table"') == 1
+        for change in state.changes.changes:
+            assert html_escape(change.summary) in markdown
+        assert 'class="tick-head"' not in markdown
+
+    def test_no_grouping_note(self, app):
+        assert not [i for i in app.info if "How we grouped" in str(getattr(i, "title", ""))]
+
+    def test_the_colour_bar_sits_inside_section_03(self, app):
+        markdown = [m.value for m in app.markdown]
+        heads = [i for i, v in enumerate(markdown) if "The brief, row by row" in v]
+        bars = [i for i, v in enumerate(markdown) if 'class="colour-bar"' in v]
+        assert len(bars) == 1 and heads and bars[0] > heads[0]
+
+
+def html_escape(text: str) -> str:
+    import html
+
+    return html.escape(text)
