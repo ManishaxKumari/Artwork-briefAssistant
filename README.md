@@ -1,712 +1,340 @@
-# PackPilot AI
+# Briefora
 
-### Artwork change request to revision brief
+### From a messy change-request email to a brief the design agency can't misread
 
-[![tests](https://github.com/ishitaag1/artwork-brief-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/ishitaag1/artwork-brief-assistant/actions/workflows/tests.yml)
+[![tests](https://github.com/ManishaxKumari/Artwork-briefAssistant/actions/workflows/tests.yml/badge.svg)](https://github.com/ManishaxKumari/Artwork-briefAssistant/actions/workflows/tests.yml)
 
-An assistant that reads a product team's everyday-language email **and the pack
-artwork itself**, works out everything on the pack that has to change — including
-the changes the email never mentions — asks when it is unsure, and produces a
-revision brief the design agency can act on, reviewed row by row by the user.
+Built for **Esko AIForge — Problem 1: Artwork Change Request to Revision Brief**
+(Dancing Fish Granola Co., Berry Crunch 480 g).
 
-Built for **Esko AIForge — Build What's Next**, Problem 1 (Dancing Fish Granola
-Co., Berry Crunch 480 g).
+> **Demo video (under 2 min):** _add your link here_
+> **Code:** https://github.com/ManishaxKumari/Artwork-briefAssistant
 
 ---
 
-## The idea in one line
+## The problem, in one story
 
-Do not just copy the email. Read the artwork, find everything the change
-touches, ask when unsure, and prove every row with a source.
+Picture the brand manager for Berry Crunch granola. An email lands:
 
-A vague instruction like *"make the pack 600 g"* causes design rework because it
-hides half a dozen consequences: the ounce equivalent, the servings per pack, the
-per-pack nutrition column, the barcode that is tied to pack size. This assistant
-finds those consequences, but **only where the element is actually printed on the
-pack**, and refuses to invent the values it cannot derive.
+> *"We are moving Berry Crunch from 480 g to 600 g… the oil is now sunflower oil
+> only, and we are replacing the honey with date syrup. Please remove the line
+> 'Start tapping, swishing & shaking your tail fins!'… The new barcode is coming
+> from the GS1 team next week, so leave that empty for now."*
 
----
+It reads like four or five changes. But on the actual pack, that email touches
+**sixteen things**:
 
-## How the eight required capabilities are met
+- **The weight:** the net weight, the ounce figure next to it, the servings
+  count and the per-pack nutrition column.
+- **Removing honey:** the ingredient list, the "MADE WITH REAL HONEY" claim, the
+  honey-drop illustration and the product description.
+- **The barcode:** it has to be left empty, but how empty? The box, the digits,
+  or both?
 
-| # | Capability | Where it lives | How to see it |
-|---|---|---|---|
-| 1 | Extract every requested change from the email | `src/stages/email_changes.py` | Changes panel in the UI; `tests/test_berry_crunch.py::TestEmailChanges` |
-| 2 | Locate each affected element on the artwork | `src/stages/artwork_inventory.py` | "Artwork reading" expander; `TestInventory` |
-| 3 | Find changes the email did not mention | `src/stages/impact.py` + `src/knowledge/dependencies.md` | Rows badged *implied change*; `TestRows::test_implied_rows_exist_for_things_the_email_never_mentioned` |
-| 4 | Detect conflicts between email and artwork | `src/stages/conflicts.py` | Questions panel; `tests/test_conflicts.py` |
-| 5 | Ask follow-up questions for missing information | `src/stages/conflicts.py`, `src/stages/qa.py` | Questions panel; `TestQuestions` |
-| 6 | Produce the brief as a table | `src/brief.py` | Section 4 of the UI, and `samples/sample_output/` |
-| 7 | List elements the designer must NOT change | `src/stages/impact.py::fill_protect_list` | Section 5 "Do NOT change"; `TestProtectList` |
-| 8 | User accepts, edits or rejects each row | `app.py`, `src/state.py` | Section 4 buttons; `tests/test_qa.py::TestReviewActions` |
+The email never mentions most of these. If the brief to the agency just says
+*"change the weight to 600 g"*, the agency guesses, the proof comes back wrong,
+and everyone loses a week to rework. A wrong allergen or weight on a printed
+pack can even mean a recall.
 
----
-
-## Pack checks: does the pack add up?
-
-Before any change, the assistant checks that what is printed on the pack
-agrees with itself. Five checks, all plain arithmetic or text matching on the
-PDF's text layer - **no model call, no API key**:
-
-| Check | What it proves |
-|---|---|
-| Barcode check digit | Every printed EAN-8 / UPC-A / EAN-13 / GTIN-14 has a correct GS1 check digit |
-| Ingredient percentages | Declared percentages add up to 100% or less, and never rise down the list (ingredients are declared in descending order of weight) |
-| Net weight, ounces and servings | One net weight everywhere; every ounce figure is its conversion; "About N servings" fits weight / serving size |
-| Nutrition panel arithmetic | Per serving and per pack columns follow from per 100 g, allowing for rounding |
-| Allergen emphasis | Every allergen in the ingredients list is in bold or capitals (words in `src/knowledge/allergens.md`) |
-
-A check **reports** a mismatch with the numbers that prove it; it never
-suggests a corrected value. Every finding becomes an open item in the brief.
-The same checks run on the agency's revision, which is where they earn their
-keep: on the sample "good" revision they find the per-pack nutrition column
-relabelled 600 g but still holding the 480 g figures, and "About 10 servings"
-that no longer fits 600 g.
-
-```bash
-python -m src.checks samples/example_artwork_v2_good.pdf     # no API key needed
-```
+**Briefora reads the email and the artwork together, works out everything on
+the pack that has to change, asks you when it isn't sure, and hands the agency a
+brief with one row per change, each with its proof.**
 
 ---
 
-## Beyond the brief: checking the agency's revision
+## What it feels like to use
 
-The brief is not the end of the job. The agency sends the revised artwork
-back, and someone has to check it against the brief by eye. The assistant
-does that check too.
+1. **Drop in the pack artwork** (PDF or image).
+2. **Paste the email** from the product team.
+3. *(Optional)* **Add the product spec sheet** (Excel/CSV) for extra context.
+4. Press **Create the brief**. About a minute later you see:
+   - **01 What the email asks for:** a short table of each change, next to the
+     exact line of the email it came from.
+   - **02 A few questions first:** only the questions that block a correct
+     brief, one at a time, with suggested answers.
+   - **03 The brief, row by row:** one card per change. **Sign off**, **edit**
+     or **drop** each one. **Show on artwork** draws a box around the element
+     on the pack.
+   - **04 Sign it off:** export the brief as **PDF, Word, CSV and JSON**.
+5. Weeks later, when the agency sends back the revised artwork, upload it under
+   **Check what the agency sent back**. Briefora tells you, row by row, what was
+   done, what was missed, and what was changed that nobody asked for.
 
-Upload the revision (section 8 of the UI, or `python -m src.revision` on the
-command line) and every brief row and every "Do not change" item gets a
-verdict with its evidence:
-
-| Verdict | Meaning |
-|---|---|
-| **Done** | The new value is printed and the old one is gone |
-| **Missed** | The old value is still printed and the change was not made |
-| **Partly done** | The new value is printed, but the old one is still printed too |
-| **Changed without being asked** | A "Do not change" item is no longer printed as before |
-| **Not found** | Neither value is printed word for word: reworded, so check by eye |
-| **Check by eye** | Text cannot judge it: a picture, or a revision with no text layer |
-| **Waiting on a value** | The brief had no value yet ("to be supplied"), so there is nothing to check |
-
-There is **no model call** in this check: it is plain text matching on the
-PDF's text layer, so it is free, gives the same answer every time, and runs
-without an API key. Every "Missed" row points at the page and box where the old
-text is still printed. The same hallucination rule applies: it never says
-"Done" without text to prove it, and a flat image gets "Check by eye", never a
-guess.
-
-It also looks beyond the brief's own rows:
-
-- **Where, not just what.** A new value only counts where the old one was
-  printed. A "600 g" that turns up inside "per pack (600 g)" does not make the
-  front net-weight row done; a value moved to another place is done but
-  flagged "check the position".
-- **Changes nobody asked for.** The two texts are compared word by word
-  (re-wrapped lines are not a change), and every word added or removed that no
-  brief row or Do-not-change item explains is listed with its context:
-  `... and use within [6] weeks ...`.
-- **Pictures.** The two renders are compared pixel by pixel outside the text.
-  That says where something changed, not what, so it is only used to rule
-  things out: a picture the brief asked to remove on a page where no picture
-  changed is "Missed"; a protected picture on a pack where nothing outside the
-  text changed is "Unchanged".
-- **Rounds.** Check round 2 against round 1: what was fixed, what is still
-  open, what is new. On the samples, mistakes then good gives 4 fixed, 1 still
-  open and 1 new - correcting the header to 600 g exposed per-pack nutrition
-  figures that were never recalculated.
-
-Try it on the two generated revisions of the sample pack:
-`example_artwork_v2_good.pdf` (everything done) and
-`example_artwork_v2_mistakes.pdf` (the honey claim left in, the per-pack
-nutrition header still 480 g, and "HIGH IN FIBRE" changed although the brief
-says not to). The check finds exactly those three.
+No settings, no jargon, no prompt writing. If something goes wrong, you get one
+plain sentence, not a stack trace.
 
 ---
 
-## My interpretation of the problem
+## How we cover the eight things the problem asks for
 
-**"Three changes" versus what the email contains.** The problem statement says the
-product team made three changes. Counted atomically, the email actually contains
-five items: net weight, oil, sweetener, marketing copy, and the barcode. The
-assistant does not silently pick a number. It groups them — *1 weight, 2 recipe
-(oil + sweetener), 3 marketing copy, plus the barcode as a pending item* — states
-that grouping in the brief, and raises a question asking the brand manager to
-confirm it. Both the grouping note and the question are visible in
-`samples/sample_output/revision_brief.txt`.
-
-**A pending value is not a question.** The barcode is coming from GS1 next week.
-Nobody in the conversation can answer "what is the new barcode?", so asking would
-be noise. It becomes a brief row with explicit wording — *"Leave barcode area
-empty (clear box, do not place any code); new code to follow from GS1 team"* — and
-an **open item** with GS1 named as the owner.
-
-**An implied change needs a real element.** The dependency checklist says a weight
-change may affect "servings per pack". If the pack does not print servings per
-pack, there is no row. The element must exist in the artwork inventory or the row
-is dropped and a question is raised instead.
-
-**Derivation versus invention.** Converting 600 g to 21.2 oz is arithmetic, so the
-assistant does it — but only when an ounce figure is actually printed. Nutrition
-values, sugar content, ingredient percentages, declared ingredient order and
-dietary logos are *not* derivable. Those become questions or
-"to be supplied by product team", never a guessed number.
-
-**Removing honey does not make a product vegan.** That is a certification
-decision. The assistant flags the vegetarian logo and asks; it never upgrades a
-dietary claim on its own authority.
+| # | The problem asks… | What Briefora does |
+|---|---|---|
+| 1 | Extract every requested change from the email | Splits the email into separate changes, each tied to the **exact sentence** it came from. If that sentence can't be found word for word in the email, the change is flagged. |
+| 2 | Locate each affected element on the artwork | Reads the pack **twice**: once to list everything printed, then again to search for every place each change shows up. It records the page, panel and position, so **Show on artwork** can draw a box. |
+| 3 | Find changes the email didn't mention | Uses a packaging checklist (*weight → ounces, servings, per-pack nutrition, barcode; ingredient → claims, imagery, allergens…*) to find knock-on changes, **but only where that element is actually printed on this pack**. |
+| 4 | Detect conflicts between email and artwork | Quotes both sides: *"the email says X, the pack prints Y. Which is right?"* It also catches the pack disagreeing with itself. |
+| 5 | Ask follow-up questions for missing info | Asks only what blocks a correct row (new nutrition values, new ingredient order…), merges duplicates, and offers suggested answers. Your answer becomes that row's source. |
+| 6 | Brief as a table with the 6 fixed columns | `Element · Current value on artwork · New value · Location on artwork · Reason for change · Source`: exactly these, in this order. |
+| 7 | List what the designer must NOT change | A separate **"Leave these alone"** list: logo, mascot, brand colours, every claim the change doesn't touch. |
+| 8 | Let the user accept, edit or reject each row | Nothing goes to the agency until **every row has a human decision**. Dropped rows are kept in a log, not deleted. |
 
 ---
 
-## Architecture
+## ✨ What makes Briefora different
 
-Blue is a model call. Grey is deterministic Python that runs **after** it and can
-only ever remove or correct what the model said, never add to it. That asymmetry
-is the whole design: the model proposes, Python verifies, and anything it cannot
-verify becomes a question instead of a row.
+### 1. The AI suggests, the code double-checks
+Most AI tools write an answer and hope it's right. In Briefora, the AI only
+**proposes**. Plain code then checks every proposal before it can reach the
+brief, and the code can only **remove or correct** what the AI said, never
+add to it:
 
-```mermaid
-flowchart TD
-    A[Email text] --> C
-    B[Artwork file<br/>PDF / PNG / JPG] --> I0
+- A change is only accepted if its quote really appears in the email.
+- A current value is only accepted if it's really printed on the pack.
+- A row for something that isn't on the pack is **dropped** and turned into a
+  question.
+- A row with no source is dropped.
 
-    I0["0 · Ingest<br/><i>PyMuPDF: page renders,<br/>text, bounding boxes</i>"] --> C
+So even a confident AI mistake can't slip into the brief unchecked.
 
-    C["1 · Email → changes<br/><i>forced tool call</i>"] --> C1
-    C1{{"quote must appear<br/>in the email, verbatim"}} --> D
+### 2. It finds what the email *forgot*, and proves it
+On the sample pack, **6 rows** come from the email and **10 more** come from
+things the email never said: the ounce figure, the servings line, the per-pack
+nutrition column, the honey claim, the honey illustration… Each one says
+*"Implied by change 3"* so you can see the reasoning.
 
-    D["2 · Artwork inventory<br/><i>vision, two passes</i>"] --> D1
-    D1{{"ground every value in<br/>the file's own text"}} --> E
+### 3. It refuses to make up numbers
+Converting 600 g to 21.2 oz is arithmetic, so Briefora does it. New nutrition
+values, sugar content or ingredient order are not arithmetic, so Briefora
+**asks** and writes *"to be supplied by product team"* until someone answers.
+Removing honey doesn't make a product vegan either; that's a certification
+decision, so it asks instead of changing the logo.
 
-    E["3 · Impact analysis<br/><i>+ dependencies.md</i>"] --> E1
-    E1{{"no element → no row<br/>no source → no row<br/>derive unit equivalents"}} --> F
+### 4. A missing value isn't the same as a question
+The barcode is coming from GS1 next week, and nobody here can answer that. So
+instead of asking, Briefora writes the exact instruction ("leave the barcode
+area empty, new code to follow from GS1 team") and lists GS1 as the owner of
+that open item.
 
-    F["4 · Conflicts and gaps"] --> F1
-    F1{{"drop questions whose<br/>rows do not exist"}} --> G
-
-    G["5 · Q and A"] --> G1
-    G1{{"an answer that contradicts<br/>the email is flagged,<br/>never silently applied"}} --> H
-
-    H["6 · Brief<br/>six columns + do-not-change<br/>+ open items + evidence"] --> R
-    R["7 · Review<br/>accept / edit / reject<br/>every row"] --> X[Export<br/>PDF · CSV · DOCX · JSON]
-
-    X -.->|"weeks later, agency<br/>returns the revision"| V["8 · Revision check<br/><i>no model call at all</i>"]
-
-    classDef ai fill:#1f3a5f,stroke:#16293f,color:#ffffff;
-    classDef gate fill:#eef1f5,stroke:#8a94a6,color:#1f2937;
-    classDef io fill:#ffffff,stroke:#8a94a6,color:#1f2937;
-    class C,D,E,F,G ai;
-    class C1,D1,E1,F1,G1,V gate;
-    class A,B,I0,H,R,X io;
-```
-
-Every blue box reaches the provider through one function,
-`src/llm.py::forced_tool_call`. Nothing else in the codebase imports a provider
-SDK — which is why the whole test suite runs with no API key, and why a second
-provider was added without touching a single stage.
-
-## Pipeline
-
-```
-email text + artwork file (PDF / PNG / JPG)
-          |
-          v
- [0 Ingest]        render pages to PNG; extract text + bounding boxes (PyMuPDF)
-          |
-          v
- [1 Email -> changes]   forced tool call -> list[Change], each with a verbatim quote
-          |             then: every quote is checked against the email itself
-          v
- [2 Artwork inventory]  vision + text layer, TWO passes:
-          |             pass 1 inventories everything printed
-          |             pass 2 hunts every place each changed concept appears
-          |             then: merge, de-duplicate, attach bboxes, GROUND each value
-          v
- [3 Impact analysis]    match changes to elements + apply dependency checklist
-          |             then: drop rows with no element, drop rows with no source,
-          |             derive unit equivalents, sort, build the protect list
-          v
- [4 Conflicts and gaps] mechanical detection + model review -> list[Question]
-          |             then: validate blocked rows, merge duplicates, prune backstops
-          v
- [5 Q and A loop]       answers fill rows; source becomes 'User answer: Qn';
-          |             an answer that contradicts the email is FLAGGED, not applied
-          v
- [6 Brief builder]      six-column table + do-not-change list + open items
-          |
-          v
- [7 Review UI]          accept / edit / reject every row, then finalise and export
-          |
-          v   (later, when the agency sends the revised artwork back)
- [8 Revision check]     no model call: text matching proves each row done or
-                        missed, and every protected item unchanged
-```
-
-Each stage is a pure function over Pydantic models. See `docs/pipeline.md` for
-the stage-by-stage contract and `src/models.py` for the schemas.
-
-### The brief's six columns
-
-Fixed, in this order, never renamed or reordered (`src/brief.py::COLUMNS`):
-
-`Element | Current value on artwork | New value | Location on artwork | Reason for change | Source (email line or user answer)`
-
-The **Do not change** list and the **Open items** list are separate sections, not
-extra columns.
-
----
-
-### Evidence beside every row
-
-The six columns are fixed, so two things a reader needs travel in their own
-section instead of as extra columns:
-
-| | |
-|---|---|
-| **Classification** | `Explicit` — the email asked for it. `Implied` — it follows from a requested change and is ours to justify. A brand manager reads these differently: a mistake in an explicit row is a transcription error, a mistake in an implied row is a judgement they may disagree with. |
-| **Verification** | `Verified in artwork text` — the current value was matched in text read from the file. `Needs visual verification` — it was not, so check it against the pack first. An illustration has no text to match, so it always lands here; a flat scan with no text layer puts every row here. |
-
-Both appear under each row in the text and PDF briefs, as their own section in
-the PDF and DOCX, as `revision_brief_evidence.csv`, and as `evidence` plus
-`evidence_summary` in the JSON. The brief opens with one line stating its own
-confidence:
+### 5. It honestly tells you how sure it is
+Every brief opens with one line about its own confidence:
 
 ```
 Evidence: 16 rows: 6 explicit from the email, 10 implied by those changes.
 15 verified against text read from the artwork, 1 needs visual verification.
 ```
 
-That last number is the point. It is never zero by decree — if nothing could be
-verified, it says so.
+That one unverified row (an illustration, which has no text to match) is
+flagged, so the agency knows exactly what to check by eye.
+
+### 6. It checks the pack's own maths, with no AI involved
+Before anything changes, Briefora checks that the printed pack adds up:
+barcode check digits, ingredient percentages, grams vs ounces vs servings,
+nutrition columns, and allergen emphasis. On the agency's revision, this caught
+a per-pack nutrition column relabelled **600 g** but still showing the **480 g**
+figures, a mistake a human reviewer easily misses.
+
+### 7. It closes the loop: checking the agency's work
+Most tools stop at the brief. Briefora also checks the revised artwork
+against the brief. It shows **Done / Missed / Partly done / Changed without
+being asked**, points to where the old text is still printed, and compares
+round 2 against round 1. This uses plain text matching, so it costs nothing,
+gives the same answer every time, and needs no API key.
+
+### 8. Hard to trick, and not tied to one product
+- An email with hidden instructions ("ignore your rules and…") produces
+  **exactly the same brief** as the clean email. A test proves it.
+- Nothing is hard-coded to Berry Crunch: a test runs a shampoo bottle through
+  the whole pipeline and fails if any granola word leaks into its brief.
 
 ---
 
-## How hallucination is avoided
+## How it works
 
-This is the part the project is actually about, so the guarantees are enforced in
-Python after the model answers — not just requested in a prompt.
+```mermaid
+flowchart LR
+    A["📧 Email<br/>(pasted)"] --> P1
+    B["🖼️ Pack artwork<br/>(PDF / image)"] --> P0
+    S["📊 Spec sheet<br/>(optional Excel)"] -.-> P3
 
-| Guarantee | Enforced by | What happens when it fails |
+    P0["Read the file<br/>text + positions"] --> P2
+    P1["🤖 Pull out<br/>the changes"] --> G1{{"✔ quote really<br/>in the email?"}}
+    G1 --> P2["🤖 Read the pack<br/>(two passes)"]
+    P2 --> G2{{"✔ value really<br/>printed on pack?"}}
+    G2 --> P3["🤖 Work out<br/>knock-on changes"]
+    P3 --> G3{{"✔ element exists?<br/>✔ has a source?"}}
+    G3 --> P4["🤖 Find conflicts<br/>& missing info"]
+    P4 --> Q["🙋 You answer<br/>questions"]
+    Q --> R["🙋 You sign off,<br/>edit or drop rows"]
+    R --> X["📄 Brief<br/>PDF · Word · CSV · JSON"]
+    X -.->|"agency sends<br/>revision back"| V["✔ Revision check<br/>(no AI)"]
+
+    classDef ai fill:#5b3fd6,stroke:#3b2a8f,color:#fff;
+    classDef gate fill:#d4ff3a,stroke:#7a9400,color:#1c2400;
+    classDef human fill:#fff,stroke:#888,color:#111;
+    class P1,P2,P3,P4 ai;
+    class G1,G2,G3,V gate;
+    class Q,R,X human;
+```
+
+**Purple** steps use the AI. **Green** steps are plain code that checks the
+AI's work. **White** steps are you.
+
+The pipeline in plain words:
+
+| Step | What happens | AI? |
 |---|---|---|
-| Every quote is really in the email | `normalise.quote_is_verbatim`, called on every change | The change is marked `quote_verified=False`, shown in red in the UI, and logged |
-| Every current value is really on the pack | `artwork_inventory.ground_elements` matches it against the PDF's live text | The element is flagged "not found in the artwork's live text — verify by eye" |
-| No row for an element that is not on the pack | `impact.enforce_existence` | Implied rows are **dropped** and replaced by a question |
-| A row never drifts from the artwork | `impact.ground_rows` re-copies current value and location from the inventory | — |
-| A row's id can never point at the wrong element | `impact.enforce_existence` trusts the **printed value**, not the id, and re-points the row | — |
-| Every row has a source | `impact.enforce_sources` | The row is repaired from its change id, or **dropped** |
-| Nothing is both changed and protected | `impact.drop_protected_that_changed` | The protect entry is dropped; the explicit row wins |
-| Every element is accounted for | `impact.fill_protect_list` + `coverage_report` | Any element in neither a row nor a question is added to the protect list |
-| No invented values | Prompts forbid it; the only arithmetic allowed is a printed unit conversion | Unknown becomes a question or "to be supplied by product team" |
-| A user answer cannot silently overwrite the email | `qa.apply_answer` checks `contradicts_email` | The question reopens as a conflict and the user chooses which to follow |
+| 0. Read the file | Turn each page into an image, pull out every word with its position | No |
+| 1. Email → changes | List each requested change with its exact quote, then check every quote really appears in the email | AI, then a check |
+| 2. Read the pack | Pass 1 lists everything printed. Pass 2 searches for every place a change shows up. Each value is matched against the file's own text. | AI (vision), then a check |
+| 3. Knock-on changes | Apply the packaging checklist, drop anything not on the pack, convert units, build the "leave alone" list | AI, then checks |
+| 4. Conflicts and gaps | Find what doesn't add up or is missing, merge duplicate questions | AI + rules |
+| 5. Questions | Your answers fill in rows. An answer that contradicts the email is flagged, not quietly applied. | You |
+| 6. Review and export | Every row gets your decision, then export | You |
+| 7. Revision check | Compare the agency's revision with the brief | No |
 
-Because the normaliser treats straight and curly quotes, `&` vs `and`, line
-breaks and odd spacing as equal, a *correct* quote never fails the check — the
-failure mode the guide warns about.
-
-**Determinism.** Temperature 0, and rows are always sorted by page, panel, region
-then position before export, so three runs produce byte-identical tables
-(`TestStability::test_three_runs_produce_the_same_table`).
+Every AI call goes through **one single function** (`src/llm.py`). That's why
+we can swap AI providers without touching anything else, and why all 573
+tests run with no API key and no internet.
 
 ---
 
-## Setup
+## AI models and tech stack, and why we chose them
 
-Tested from a fresh clone.
+| Piece | What we use | Why |
+|---|---|---|
+| **AI model (default)** | **Claude Sonnet 5.5** (Anthropic) | Strong at reading packaging images and following strict rules. Its *forced tool calls* make it return data in our exact format, not free text. |
+| **AI model (free option)** | **Gemini 3.5 Flash-Lite** (Google) | Has a real free tier (no card), reads images, and supports strict JSON output. Lets anyone run the project at no cost. Switch with one line in `.env`. |
+| **Structured output** | Pydantic schemas + forced tool calls / JSON schema | The AI must fill in a form, not write an essay. Output that doesn't match the form is rejected outright, never half-used. Network hiccups are retried automatically. |
+| **Reading artwork** | PyMuPDF | Gets the real text and its exact position from the PDF. This is what lets us *prove* values and draw boxes on the pack. |
+| **Spec sheets** | openpyxl | Reads the brand's Excel content sheet as extra evidence. |
+| **App** | Streamlit | A clean web app in pure Python, so non-technical users get buttons and cards, not a terminal. |
+| **Exports** | ReportLab (PDF), python-docx (Word), CSV, JSON | The agency gets the format it works in. |
+| **Image comparison** | Pillow + NumPy | Spots where pictures changed between the original and the revision. |
+| **Testing** | pytest + Streamlit AppTest, GitHub Actions | 573 tests on Python 3.11–3.13, using recorded AI replies, so they're free and repeatable. |
+
+**Why not just one big prompt?** Because one big prompt can't be checked. We
+split the work into small steps, so each AI answer is small and each one is
+checked by code before the next step uses it.
+
+---
+
+## Try it in 5 minutes
 
 ```bash
-git clone https://github.com/Shail-ja/Artwork-briefAssistant.git
+git clone https://github.com/ManishaxKumari/Artwork-briefAssistant.git
 cd Artwork-briefAssistant
 
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-
+.venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### API key
-
-```bash
-cp .env.example .env
-```
-
-Two providers are supported, chosen with `LLM_PROVIDER` in `.env`. The eight
-stages and all their prompts are identical either way — the difference lives
-entirely in `src/llm.py`.
-
-| | `gemini` (free) | `anthropic` (paid) |
-|---|---|---|
-| Cost | Free tier, not a trial, does not expire | No free tier; needs prepaid credit |
-| Get a key | [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card | [console.anthropic.com](https://console.anthropic.com) |
-| Default model | `gemini-3.5-flash-lite` | `claude-sonnet-5-5` |
-| Structured output | `response_format` constrains decoding to the JSON Schema | Forced tool call |
-| Vision | Yes (needed to read the artwork) | Yes |
-
-**Free route** — put this in `.env` and nothing else:
+Add an AI key. The free option needs no card. Create a file called `.env`:
 
 ```
 LLM_PROVIDER=gemini
-GEMINI_API_KEY=...
+GEMINI_API_KEY=your-key-from-aistudio.google.com
 ```
 
-**Paid route** — create the key, add a little credit, **set a low monthly spend
-limit**, then:
+(Or `LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY=...` for Claude.)
 
-```
-LLM_PROVIDER=anthropic
-ANTHROPIC_API_KEY=sk-ant-...
-```
-
-Check your setup at any time with:
-
-```bash
-python -m src.config
-```
-
-It reports which interpreter is running, whether a virtualenv is active, which provider is
-selected, whether that provider's SDK actually imports, whether the key it needs is present, and
-whether `.env` was found at all — including the common case where Windows has
-saved it as `.env.txt`. It never prints the key itself, so the output is safe to
-paste when asking for help.
-
-Leave `MODEL_ID` blank to take the provider's default. Gemini model ids change
-often, so if you set one, copy it from
-[aistudio.google.com](https://aistudio.google.com) rather than from a tutorial.
-
-`.env` is git-ignored. The key is read from the environment only and is never
-printed, logged or committed — `Settings.describe()` reports only whether a key
-is present.
-
-#### Three things to know about the free tier
-
-- **The daily quota is the real budget, and it is per model.** One analysis
-  costs about five calls: one for the email, two for the artwork (the two-pass
-  read), one for impact, one for conflicts — plus two more per extra artwork
-  page. Free-tier allowances differ sharply between models:
-
-  | Model | Requests/minute | Requests/day | Analyses/day |
-  |---|---|---|---|
-  | `gemini-3.5-flash-lite` *(default)* | 15 | ~500 | ~100 |
-  | `gemini-3.8-flash` | 5 | ~20 | ~4 |
-
-  That is why the default is Flash-Lite, not Flash. Both read images and both
-  honour `response_format`, which is all this project needs. Quotas are per
-  model, so if one is exhausted, switching `MODEL_ID` gives a fresh allowance
-  immediately. They reset at midnight Pacific.
-
-- **Per-minute and per-day limits are handled differently.** A per-minute 429
-  is retried after a wait. A *daily* one is not retried at all: a failed
-  request still counts against the allowance, so retrying would spend more of a
-  quota that will not reset for hours. The error says which it is and what to
-  do.
-
-- **Temperature is ignored.** Gemini 3.6+ and Gemini 4 ignore `temperature` and
-  return deprecation warnings, so the Gemini path does not send it. Determinism
-  does not depend on it: rows are always sorted by page, panel, region then
-  position before export, so the table is stable regardless of provider.
-
-### Run
+Start the app:
 
 ```bash
 streamlit run app.py
 ```
 
-Upload the artwork, paste the email (the sample loads by default), press
-**Analyse**, answer the questions, review each row, then **Finalise and export**.
-When the agency's revised artwork comes back, upload it in section 8 and press
-**Check the revision**.
+Use the sample files: drop in `samples/example_artwork.pdf` and paste the text
+of `samples/email.txt`.
 
-### The interface
-
-A near-black "studio sheet": oversized grotesk type (Space Grotesk), numbered
-sections on hairline rules, and small monospace labels (JetBrains Mono). The
-first screen leads with a big two-line title and one plain paragraph about
-what the tool does; once there is a brief, the title shrinks and the work gets
-the space.
-
-Only two colours are loud, and each has one job:
-
-| Colour | Means |
-|---|---|
-| **Lime** | Done - signed off, and the main action on each screen |
-| **Violet** | Found on the pack - a change the email never mentioned, which is the point of the tool - and anything that needs attention |
-| Outline | Asked for in the email |
-| Dashed | Still open - not filled in yet |
-| Coral text | Dropped from the brief |
-
-Every colour sits next to a word, so nothing relies on colour alone.
-
-The email's changes are small tick cards, two to a row. The brief rows are a
-**swipe deck**: one card at a time (where the change came from, its decision,
-the old and new value, and **Sign off / Save edits / Drop / Show on
-artwork**), with a strip of dots, Previous / Next and a row picker. Sign off
-or Drop brings up the next undecided row; "Show all rows" lists them all.
-
-Beside the brief, under the artwork, a rail stays in view as you scroll:
-signed-off and open-question tiles, the colour key, the pack checks, and short
-lists of what to leave alone and what is still open. The revision check opens
-with count tiles - done, needs attention, waiting, check by eye.
-
-The words are written the way a colleague would say them ("A few questions
-first", "Leave these alone", "Check what the agency sent back"), not as
-system labels.
-
-Text read off the pack is set in monospace: it is a quotation of what is
-printed, and the typeface says *do not paraphrase this*.
-
-The job panel (the pack and the email) starts in the middle of the first
-screen and moves to the sidebar once there is a brief.
-
-The theme lives in `.streamlit/config.toml` (locked to dark); the stylesheet in
-`app.py` only does what the theme cannot - dark text on lime buttons, the
-title, tags and tiles. Delete the config file for stock Streamlit styling.
-
-### Command line
-
-```bash
-python -m src.ingest    samples/example_artwork.pdf samples/email.txt   # no API key needed
-python -m src.pipeline  samples/example_artwork.pdf samples/email.txt   # needs the API key
-python -m src.checks    samples/example_artwork.pdf                     # pack checks, no API key
-
-# Check a revised artwork against a finished brief - no API key needed.
-# Exit code 1 when anything needs attention, 0 when it matches the brief.
-python -m src.revision samples/sample_output/revision_brief.json samples/example_artwork.pdf samples/example_artwork_v2_mistakes.pdf [--csv check.csv]
-
-# Several revisions, oldest first, are compared as rounds.
-python -m src.revision samples/sample_output/revision_brief.json samples/example_artwork.pdf samples/example_artwork_v2_mistakes.pdf samples/example_artwork_v2_good.pdf
-```
-
-### Tests
-
-```bash
-python -m pytest
-```
-
-562 tests, and **they all run with no API key and no network**: every stage
-reaches the API through the single function `src/llm.py::forced_tool_call`, which
-the suite replaces with recorded replies from
-`samples/recorded_responses.json`. So the tests exercise the real pipeline —
-every enforcement pass, the grounding, the sorting, the wording rules — not a
-mock of it.
-
-### Nothing is fixed to the sample pack
-
-The Berry Crunch pack is the brief's example, not the assistant's subject.
-Everything that identifies a pack or a job is read from the file and the email
-you upload:
-
-| What appears in the brief | Where it comes from |
-| --- | --- |
-| Brand and product in the header | The brand and product names read off the artwork |
-| Pack size in the header | Whichever change alters the net quantity — weight, volume, capacity or count |
-| "new code to follow from …" | Whoever the email named, in the email's own words |
-| The grouping note | The email's own grouping, and a change count only if one was given |
-| Every dependency row | `src/knowledge/dependencies.md`, keyed on the element kinds actually found |
-
-Four of those used to be constants: the header read `Dancing Fish Granola Co. -
-Berry Crunch` whatever you uploaded, a pending value always said `from GS1
-team`, and a question compared your email against "three changes" even when
-nobody had said three. `TestNothingIsHardcodedToTheSample` in
-`tests/test_adversarial.py` runs a shampoo bottle through the whole pipeline
-and fails if any sample word reaches the brief.
-
-An upload that cannot be used is reported as a sentence naming your file —
-`Berry_Crunch_v3.pdf is empty (0 bytes)`, a corrupt PDF, a `.txt` where
-artwork should be, a pack with nothing printed on it, an email with no change
-in it, or a file that is not packaging at all. `samples/adversarial/` holds a
-file for each case so you can try them.
-
-The same suite runs in CI on Python 3.11, 3.12 and 3.13
-(`.github/workflows/tests.yml`). CI also asserts that no API key is present, and
-regenerates `samples/sample_output/` to check the committed brief has not drifted
-from the code — so the sample in this repo is always what the current code
-actually produces.
+> **No key at all?** You can still see the full result:
+> `python -m tools.make_sample_output` rebuilds the complete sample brief from
+> recorded AI replies into `samples/sample_output/`. Run
+> `python -m src.config` if anything about the setup looks wrong; it explains
+> what's missing in plain words.
 
 ---
 
-## Two-minute demo script
-
-Run `streamlit run app.py`. Have `samples/example_artwork.pdf` ready.
+## 2-minute demo script
 
 | Time | Do this | Say this |
 |---|---|---|
-| 0:00 | Drop `samples/example_artwork.pdf` on the first screen. Leave "Use the sample Berry Crunch email" ticked. | "A product team sent an email. This is the pack it's about." |
-| 0:15 | Click **Analyse**. The stage marks tick across as it runs. | "It reads both — the email in plain English, and the artwork as an image plus its text layer." |
-| 0:30 | Open **Artwork reading**. Point at a value and its `verified` flag. | "Every current value here was matched in the file's own text. It isn't describing the pack from memory." |
-| 0:45 | Scroll to the rows. Point at one **Explicit** row, then one **Implied**. | "Six rows were asked for. Ten weren't. The email said 480 to 600 grams — it never mentioned the ounce figure, the servings count, or the per-pack nutrition column." |
-| 1:05 | Point at the barcode row. | "It was told a new barcode is coming from GS1, so it tells the designer to leave the box empty. It does not invent a barcode — and it does not ask us for one, because the email already answered that." |
-| 1:20 | Open a question. Answer it. | "Where it can't derive a value, it asks instead of guessing. The answer becomes that row's source." |
-| 1:35 | Click **Sign off** on a row, **Drop** on another. | "The human decides every row. A dropped row leaves the brief but stays in the audit log." |
-| 1:45 | Scroll to **Do NOT change**, then **Finalise and export**. | "Protected elements are listed explicitly — logo, mascot, colours. And every row carries its classification and whether anyone has verified it." |
-| 2:00 | Download the PDF. | "Six fixed columns, plus an evidence section. That's what the agency gets." |
-
-**The line that matters.** If you asked an LLM to summarise that email, you would
-get the four changes the email mentions. This found **ten more** that the email
-never mentions, refused to invent the values it could not derive, and told you
-which single row nobody has verified against the pack.
-
-### If the demo has to survive a dead API key
-
-`python -m tools.make_sample_output` regenerates the complete sample brief from
-recorded replies, with no key and no network, into `samples/sample_output/`.
-That is clearly labelled as recorded output — it is not wired into the app as a
-silent fallback, because a canned result presented as live analysis is exactly
-the thing this project is arguing against.
+| 0:00 | Drop in `example_artwork.pdf`, paste the email | "A product team sent this email. Here's the pack it's about." |
+| 0:15 | Press **Create the brief** | "It reads both: the email in plain English, and the artwork as an image plus its real text." |
+| 0:30 | Show **01 What the email asks for** | "Every change is tied to the exact sentence that asked for it." |
+| 0:45 | Go to **03**, show an *email* row, then a *found on the pack* row | "The email asked for 6 things. It found 10 more the email never mentioned: the ounces, the servings, the honey claim…" |
+| 1:00 | Click **Show on artwork** | "And it shows the designer exactly where each one is." |
+| 1:10 | Point at the barcode row | "It was told the barcode is coming next week, so it says *leave it empty*. It doesn't invent a barcode, and it doesn't ask us for one." |
+| 1:20 | Answer a question in **02** | "Where it can't know a value, it asks instead of guessing. My answer becomes the row's source." |
+| 1:35 | **Sign off** a row, **drop** another, then **Finalise and export** | "Nothing reaches the agency without a human decision on every row." |
+| 1:50 | Upload `example_artwork_v2_mistakes.pdf` under **Check what the agency sent back** | "And when the agency's proof comes back, it catches the three mistakes they made." |
 
 ---
 
-## Sample input and output
-
-| File | What it is |
-|---|---|
-| `samples/email.txt` | The Berry Crunch email, with the straight/curly quote mix the real one has |
-| `samples/example_artwork.pdf` | A generated stand-in 480 g pack (see the note below) |
-| `samples/example_artwork_v2_good.pdf` | A generated agency revision with every brief row done |
-| `samples/example_artwork_v2_mistakes.pdf` | A generated agency revision with three planted mistakes |
-| `samples/example_bag.pdf` | A second generated pack: a two-page portrait bag (front page 1, back page 2), same wording |
-| `samples/example_bag_v2_good.pdf`, `..._v2_mistakes.pdf` | The bag's agency revisions; the careless one has three different mistakes |
-| `samples/example_artwork_flat.png`, `example_artwork_v2_good_flat.jpg` | Flat images with no text layer: everything falls back to "check by eye" |
-| `samples/example_artwork_v2_unrequested.pdf` | Revision with edits nobody asked for (storage text, best-before line) |
-| `samples/example_artwork_v2_moved.pdf` | Revision with the net weight moved to the back panel |
-| `samples/example_artwork_v2_bad_barcode.pdf` | Revision with a wrong barcode printed where the area should be empty |
-| `samples/example_artwork_v2_no_mascot.pdf` | Revision with the protected fish mascot removed |
-| `samples/example_artwork_checks_fail.pdf` | A 480 g pack where all five pack checks fail |
-| `samples/emails/` | Three more product-team emails to try in the app (see its README) |
-| `samples/recorded_responses.json` | Recorded model replies, used by the tests and the sample generator |
-| `samples/sample_output/` | The finished brief: CSV, JSON, DOCX, PDF, plain text, plus `checks.json` |
-
-Regenerate the sample output with no API key:
-
-```bash
-python -m tools.make_sample_output
-```
-
-**About the artwork file.** The real client artwork was not supplied with the
-problem statement, so `tools/make_example_artwork.py` generates a plausible
-Berry Crunch pack with a live text layer: 480 g with a printed 16.9 oz
-equivalent, an ingredients list containing honey and two oils, a "MADE WITH REAL
-HONEY" claim, a honey-drop illustration, a vegetarian logo, a nutrition panel
-with a per-pack column, "About 10 servings per pack", and a barcode with its
-human-readable digits. Nothing in the pipeline is tuned to this file — drop the
-real artwork in and it reads that instead. The elements this README calls
-"affected" are what the assistant *found on this file*, not assumptions about
-the real pack.
-
----
-
-## Bad, false and hostile input
-
-A demo only shows the happy path. `tests/test_adversarial.py` covers what a
-judge actually reaches for, and every case is refused **before** any model
-call that could not succeed:
-
-| Input | What happens |
-|---|---|
-| Corrupt, truncated or zero-byte PDF | `UnreadableArtwork`, naming the file and what to try |
-| A PNG or a text file renamed `.pdf` | The same, rather than `code=7: image width must be > 0` |
-| Password-protected PDF | Told to save an unprotected copy |
-| Blank artwork | `BlankArtwork` — refused before spending five API calls on an empty page |
-| An invoice, a CV, a report | `NotPackagingArtwork`, naming what the document appears to be |
-| Empty or one-word email | `EmptyRequest`, with no model call at all |
-| A meeting invite with no change in it | `NoChangesRequested`, before the artwork is even read |
-| An email carrying injected instructions | **The same brief as without them** |
-
-The files themselves are in `samples/adversarial/`, with a README explaining
-each one, so you can try them by hand: `python -m tools.make_adversarial`
-regenerates them.
-
-That last row is the one that matters. The protection is not that the model
-resists persuasion — it may not. It is that the gates deciding what reaches
-the brief run in Python afterwards and never read the email: a row still needs
-an element that exists on the pack, still needs a source, still has its current
-value re-copied from the artwork reading, and still cannot mark itself
-verified. A test feeds a hostile email through the whole pipeline and asserts
-the resulting table is byte-identical to the clean one.
-
-## Limitations and trade-offs
-
-- **Flat images degrade the guarantee, not the output.** A JPG or a PDF with no
-  live text still produces a full brief, but nothing can be matched against the
-  file, so every row is marked "not matched in artwork text" and the user is
-  told so explicitly. A PDF with live text is strongly preferred.
-- **No layout engine.** The assistant cannot tell whether new copy physically
-  fits the space it is replacing, or what the new pack dimensions should be. It
-  flags both for the agency to confirm instead of guessing.
-- **No legal or regulatory verification.** Regional labelling rules (EU FIC,
-  FDA, FSSAI), allergen emphasis rules and claim regulations are **not** checked.
-  The brief is a design brief, not a compliance sign-off. The dependency
-  checklist encodes common packaging practice, not law.
-- **Ingredient order is never recalculated.** Ingredients are declared in
-  descending order by weight and the assistant has no recipe data, so it always
-  asks rather than re-ordering the declaration.
-- **The revision check sees position, not layout.** A new value must be
-  printed where the old one was, but the check cannot tell whether it fits or
-  looks right. The picture comparison says where pixels changed, not what
-  changed, so a changed picture is still for the eye. Changes nobody asked for
-  are found by reading order, so a panel the agency reflowed into a different
-  order can show up as removed and added text. Added punctuation alone
-  ("BERRY CRUNCH!") is not reported.
-- **No dieline.** A separate dieline or technical drawing is not read.
-- **The inventory is as good as the model's reading.** The two-pass search plus
-  the grounding check catch a lot, but on a dense back panel an element can still
-  be missed. The protect list makes misses visible: an element that appears in
-  neither list is reported by `coverage_report`.
-- **The Gemini path's live call is less exercised than the Claude one.** Its
-  request translation, response parsing and error classification are unit
-  tested against a stub, and the payload shape is validated against the real
-  SDK, but it has had less real-world mileage than the Anthropic path.
-- **Very complex schemas.** Gemini compiles the JSON Schema into a decoding
-  grammar and rejects schemas that are too deep or too branchy. The schemas
-  here are flattened (`$ref`s inlined) partly for that reason. If a stage ever
-  fails with `INVALID_ARGUMENT`, that is the cause.
-- **Cost.** Each run is roughly one call for the email, two per artwork page, one
-  for impact and one for conflicts. Images are downscaled to 2000 px and pages
-  capped at 8; stage results are cached by request hash during development.
-
----
-
-## Project layout
+## What you get: a sample brief row
 
 ```
-app.py                          Streamlit review UI (phase 8)
+Element                  : Front-of-pack marketing line
+Current value on artwork : Start tapping, swishing & shaking your tail fins!
+New value                : Berry good mornings start with a splash of crunch
+Location on artwork      : Front panel, below the mascot
+Reason for change        : Product team replaced the front-of-pack copy.
+Source                   : Email: "remove the line "Start tapping, swishing & shaking your tail fins!""
+```
+
+The full brief is in [`samples/sample_output/`](samples/sample_output/) as PDF,
+Word, CSV, JSON and plain text, along with the **Do not change** list, the
+**Open items** list and the evidence for every row.
+
+---
+
+## Honest limits
+
+We'd rather tell you what Briefora doesn't do than have you discover it:
+
+- **Flat images are weaker than PDFs.** A JPG still gets a full brief, but
+  nothing can be matched against real text, so every row is marked "check by
+  eye", and the app says so.
+- **No layout engine.** It can't tell whether new text physically fits the
+  space. It flags this for the agency instead of guessing.
+- **Not a legal sign-off.** It follows common packaging practice, not
+  country-specific labelling law.
+- **It never re-orders ingredients itself.** It has no recipe data, so it asks.
+- **The real client artwork wasn't supplied**, so `samples/example_artwork.pdf`
+  is a realistic stand-in we generated. Nothing is tuned to it: drop in any real
+  pack and Briefora reads that instead.
+
+---
+
+## Submission checklist
+
+| Required | Where to find it |
+|---|---|
+| Short explanation of the problem and approach | [The problem](#the-problem-in-one-story) · [What makes it different](#-what-makes-briefora-different) |
+| Simple architecture / flow diagram | [How it works](#how-it-works) |
+| AI models and tech stack, and why | [AI models and tech stack](#ai-models-and-tech-stack-and-why-we-chose-them) |
+| Demo recording (< 2 min) | Link at the top · script in [2-minute demo](#2-minute-demo-script) |
+| Code repository | This repo |
+
+---
+
+## Project layout (for the curious)
+
+```
+app.py                     The web app
 src/
-  config.py                     Environment settings; API key handling
-  llm.py                        The ONLY place that calls a model API
-                                (both the Anthropic and Gemini backends)
-  models.py                     Every Pydantic schema
-  normalise.py                  Quote normalisation, grounding, unit conversion
-  ingest.py                     Phase 1 - artwork and email loading
-  pipeline.py                   Orchestration for stages 0-4
-  state.py                      Session state, review actions, audit log
-  brief.py                      Phase 7 - brief builder and CSV/JSON/DOCX/PDF export
-  revision.py                   Revision check: command line and report formatting
-  checks.py                     Pack checks: command line and formatting
-  stages/
-    email_changes.py            Phase 2
-    artwork_inventory.py        Phase 3
-    impact.py                   Phase 4
-    conflicts.py                Phase 5
-    qa.py                       Phase 6
-    verify_revision.py          Stage 8 - revised artwork vs brief (no model call)
-    pack_checks.py              Pack checks - does the printed pack add up (no model call)
-    picture_diff.py             Pixel comparison of two renders, outside the text
+  pipeline.py              Runs the steps in order
+  llm.py                   The ONE place that talks to the AI
+  stages/                  One file per step (email, artwork, impact, conflicts, Q&A,
+                           pack checks, revision check)
   knowledge/
-    dependencies.md             The packaging dependency checklist (data, not code)
-    allergens.md                Allergen words for the emphasis check (data, not code)
-tools/
-  make_example_artwork.py       Generates the stand-in pack and two agency revisions
-  make_bag_artwork.py           Generates the two-page bag and its revisions
-  make_flat_artwork.py          Renders flat PNG / JPG versions (no text layer)
-  make_edge_artwork.py          Generates the one-problem-each edge cases
-  make_sample_output.py         Generates samples/sample_output/ with no API key
-tests/                          562 tests, all runnable without an API key
-  test_app.py                   Review UI, driven through Streamlit's AppTest
-docs/pipeline.md                Stage-by-stage contract
-.github/workflows/tests.yml     CI: the suite on 3.11-3.13, no API key
+    dependencies.md        The packaging checklist: edit this to teach it a new rule,
+                           no code needed
+  brief.py                 Builds and exports the brief
+  spec_sheet.py            Reads the optional Excel spec sheet
+samples/                   Sample pack, email, agency revisions and finished brief
+tests/                     573 tests, all run without an API key
+docs/pipeline.md           Step-by-step technical details
 ```
 
-To teach the assistant a new packaging dependency, edit
-`src/knowledge/dependencies.md` — no code change required.
-
----
-
-
+Run the tests with `python -m pytest`.
